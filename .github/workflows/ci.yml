@@ -48,12 +48,12 @@ jobs:
           BEGET_HOST: ${{ secrets.BEGET_HOST }}
           BEGET_USER: ${{ secrets.BEGET_USER }}
           BEGET_PATH: ${{ secrets.BEGET_PATH }}
-          BEGET_SSH_KEY: ${{ secrets.BEGET_SSH_KEY }}
+          BEGET_PASSWORD: ${{ secrets.BEGET_PASSWORD }}
           BEGET_KNOWN_HOSTS: ${{ secrets.BEGET_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
 
-          for name in BEGET_HOST BEGET_USER BEGET_PATH BEGET_SSH_KEY BEGET_KNOWN_HOSTS; do
+          for name in BEGET_HOST BEGET_USER BEGET_PATH BEGET_PASSWORD BEGET_KNOWN_HOSTS; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Missing repository secret $name"
               exit 1
@@ -77,10 +77,14 @@ jobs:
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -rf "$ssh_dir"' EXIT
-          printf '%s\n' "$BEGET_SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$BEGET_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
 
-          ssh_command="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          if ! command -v sshpass >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y sshpass
+          fi
+          export SSHPASS="$BEGET_PASSWORD"
+          ssh_command="sshpass -e ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive -o NumberOfPasswordPrompts=1 -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
           target="$BEGET_USER@$BEGET_HOST"
           $ssh_command "$target" "test -d '$BEGET_PATH' && test -w '$BEGET_PATH' && command -v rsync >/dev/null"
           rsync -rt --delay-updates -e "$ssh_command" public_html/ "$target:${BEGET_PATH%/}/"
