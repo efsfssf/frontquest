@@ -83,3 +83,10 @@ jobs:
           target="$BEGET_USER@$BEGET_HOST"
           $ssh_command "$target" "test -d '$BEGET_PATH' && test -w '$BEGET_PATH' && command -v rsync >/dev/null"
           rsync -rt --delay-updates -e "$ssh_command" public_html/ "$target:${BEGET_PATH%/}/"
+          expected=$(sha256sum public_html/index.html | cut -d ' ' -f1)
+          actual=$($ssh_command "$target" "sha256sum '$BEGET_PATH/index.html'" | cut -d ' ' -f1)
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::Deployed index.html does not match the checked build"
+            exit 1
+          fi
+          echo "Verified index.html on Beget for commit $GITHUB_SHA"
