@@ -3,7 +3,7 @@
 window.FrontQuestStudio = (() => {
   const modes = ['JavaScript', 'TypeScript', 'JSX', 'TSX', 'CSS', 'HTML', 'Текст']
   const choices = new Map()
-  let view
+  let view, play
 
   function languageFor(day) {
     if ([8, 9, 10, 15, 16, 17].includes(day)) return 'TypeScript'
@@ -95,12 +95,16 @@ window.FrontQuestStudio = (() => {
 
   function mount(textarea, day, hasTests) {
     const key = textarea.dataset.draft
-    const mode = hasTests ? 'JavaScript' : choices.get(key) || languageFor(day)
+    const languages = hasTests ? ['JavaScript', 'TypeScript'] : modes
+    let saved = choices.get(key)
+    try { saved ||= localStorage.getItem('fq-mode-' + key) } catch {}
+    const mode = languages.includes(saved) ? saved : hasTests ? 'JavaScript' : languageFor(day)
     const shell = document.createElement('section')
     shell.className = 'studio'
     shell.innerHTML = `
       <div class="studio-tools">
         <select aria-label="Язык редактора"></select>
+        <button type="button" data-tool="copyCode" title="Копировать код" aria-label="Копировать код"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2"/></svg></button>
         <button type="button" data-tool="undo" aria-label="Отменить" title="Отменить">↶</button>
         <button type="button" data-tool="redo" aria-label="Вернуть" title="Вернуть">↷</button>
         <button type="button" data-tool="suggest" title="Ctrl + Пробел">Подсказки</button>
@@ -110,9 +114,8 @@ window.FrontQuestStudio = (() => {
       <div class="studio-bottom"><span></span><output></output></div>
     `
     const select = shell.querySelector('select')
-    for (const name of hasTests ? ['JavaScript'] : modes) select.add(new Option(name, name))
+    for (const name of languages) select.add(new Option(name, name))
     select.value = mode
-    select.disabled = hasTests
     const tools = shell.querySelector('.studio-tools')
     const suggestButton = tools.querySelector('[data-tool=suggest]')
     const position = shell.querySelector('output')
@@ -148,6 +151,7 @@ window.FrontQuestStudio = (() => {
           if (update.docChanged) {
             textarea.value = update.state.doc.toString()
             textarea.dispatchEvent(new Event('input', {bubbles:true}))
+            play?.change()
             showHelp()
           }
           if (update.docChanged || update.selectionSet) updatePosition(update.state)
@@ -158,14 +162,17 @@ window.FrontQuestStudio = (() => {
     updatePosition(instance.state)
     textarea.hidden = true
     textarea.closest('.editor').after(shell)
+    play = window.FQPlay?.mount(shell, instance, select)
     select.onchange = () => {
       choices.set(key, select.value)
+      try { localStorage.setItem('fq-mode-' + key, select.value) } catch {}
       instance.dispatch({effects:modeExtension.reconfigure(support(select.value))})
       showHelp()
       instance.focus()
     }
     function expand() {
       const maximized = shell.classList.toggle('expanded')
+      shell.parentElement.classList.toggle('lab-full',maximized)
       const button = shell.querySelector('[data-tool=expand]')
       button.title = maximized ? 'Свернуть редактор' : 'Развернуть редактор'
       button.setAttribute('aria-label',button.title)
@@ -182,6 +189,11 @@ window.FrontQuestStudio = (() => {
       const action = e.target.closest('button')?.dataset.tool
       if (!action) return
       instance.focus()
+      if (action === 'copyCode') {
+        const code = instance.state.doc.toString()
+        if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('Код скопирован'), () => toast('Используй Ctrl + A и Ctrl + C'))
+        else toast('Используй Ctrl + A и Ctrl + C')
+      }
       if (action === 'undo') FQCode.undo(instance)
       if (action === 'redo') FQCode.redo(instance)
       if (action === 'suggest') FQCode.startCompletion(instance)
@@ -190,6 +202,8 @@ window.FrontQuestStudio = (() => {
   }
 
   function refresh(page, route, day, step) {
+    play?.destroy()
+    play = null
     view?.destroy()
     view = null
     const textarea = page.querySelector('textarea[data-draft]')

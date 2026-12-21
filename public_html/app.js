@@ -646,10 +646,11 @@ function lesson(d, i) {
     can = available(d),
     k = (i === 2 ? 'work' : 'oral') + d
   let start =
-    '<section class="narrow">' +
+    '<section class="narrow lesson-page step-' + i + '">' +
     back('day/' + d, 'День ' + d + ' · ' + l.tag) +
     '<article class="card lesson"><div class="flex">' +
-    pill('Шаг ' + (i + 1) + ' из 4') +
+    '<div class="step-meter">' + pill('Шаг ' + (i + 1) + ' из 4') +
+    [0,1,2,3].map(n => '<i class="' + (n === i ? 'now' : s.steps[d]?.[n] ? 'done' : '') + '"></i>').join('') + '</div>' +
     '<small>' +
     times[i] +
     ' минут · +' +
@@ -691,7 +692,7 @@ function lesson(d, i) {
               k,
               l.starter,
               l.tests
-                ? 'Решение на JavaScript'
+                ? 'Решение · JS или TS'
                 : 'Решение, код или отчёт о проверке',
             ) +
             (l.tests
@@ -699,7 +700,7 @@ function lesson(d, i) {
                 '<div id="results">' +
                 testResult(d) +
                 '</div>'
-              : '<p class="sub">Проверь решение в проекте. Здесь сохраняется твой ответ для разбора с наставником.</p>') +
+              : '<p class="sub">Черновик сохраняется для разбора с наставником. Для внешних библиотек и запросов к API используй свой проект.</p>') +
             hint(l.hint) +
             '<h3>Самопроверка</h3>' +
             l.criteria
@@ -782,10 +783,19 @@ function testResult(d) {
 async function runTests(d) {
   const src = s.drafts['work' + d] || course[d - 1].starter
   if (!src.trim()) return toast('Введи код.')
+  let runnable = src
+  if ($('.studio select')?.value === 'TypeScript') {
+    try {
+      runnable = FQLib.transform(src, {transforms:['typescript']}).code
+    } catch (err) {
+      $('#results').textContent = err.message
+      return
+    }
+  }
   const cases = course[d - 1].tests
   const body =
     '"use strict"; (async()=>{' +
-    src +
+    runnable +
     '\n;const output=[];' +
     cases
       .map(
