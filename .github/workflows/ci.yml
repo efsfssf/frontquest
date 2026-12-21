@@ -28,6 +28,7 @@ jobs:
           assert len(lessons) == 30
           assert all(len(lesson['qs']) == 2 and len(lesson['criteria']) == 3 for lesson in lessons)
           PY
+  # Only validated builds from main are published.
   deploy:
     name: Deploy to Beget
     needs: validate
