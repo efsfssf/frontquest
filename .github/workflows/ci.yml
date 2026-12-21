@@ -1,0 +1,30 @@
+name: FrontQuest CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax
+        run: find public_html -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
+      - name: JavaScript syntax
+        run: |
+          node --check public_html/app.js
+          node --check public_html/data.js
+      - name: Course and deployment files
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('public_html')
+          for name in ('.htaccess', 'index.html', 'api.php', 'oauth.php', 'mcp.php'):
+              assert (root / name).is_file(), name
+          lessons = json.loads((root / 'lessons.json').read_text())
+          assert len(lessons) == 30
+          assert all(len(lesson['qs']) == 2 and len(lesson['criteria']) == 3 for lesson in lessons)
+          PY

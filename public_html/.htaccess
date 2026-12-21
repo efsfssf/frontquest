@@ -1,0 +1,5 @@
+DirectoryIndex index.html
+RewriteEngine On
+RewriteRule ^\.well-known/oauth-protected-resource(/mcp\.php)?/?$ oauth.php?route=resource [L]
+RewriteRule ^\.well-known/oauth-authorization-server/?$ oauth.php?route=issuer [L]
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
