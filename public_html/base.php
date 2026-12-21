@@ -31,7 +31,15 @@ $resource=$base.'/mcp.php';
 $meta=$base.'/.well-known/oauth-protected-resource';
 if((int)($_SERVER['CONTENT_LENGTH']??0)>3000000)fail('Слишком большой запрос',413);
 $origin=$_SERVER['HTTP_ORIGIN']??'';
-if($origin!==''&&!in_array($origin,[$base,'https://chatgpt.com'],true))fail('Origin',403);
+// The OAuth consent page is a browser navigation from the client.
+$isConsentPage = ($_SERVER['REQUEST_METHOD']??'')==='GET'
+ && ($_SERVER['SCRIPT_NAME']??'')==='/oauth.php'
+ && ($_GET['route']??'')==='authorize';
+if(!$isConsentPage && $origin!==''&&!in_array($origin,[$base,'https://chatgpt.com'],true))fail('Origin',403);
+if($isConsentPage){
+ // Preserve a same-origin form POST's Origin without leaking the OAuth query.
+ header('Referrer-Policy: strict-origin');
+}
 umask(0077);
 $dir=dirname(__DIR__).'/frontquest-private';
 if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))fail('Создай доступную для PHP папку frontquest-private рядом с public_html.',500);
