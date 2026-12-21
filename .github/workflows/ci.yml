@@ -28,3 +28,58 @@ jobs:
           assert len(lessons) == 30
           assert all(len(lesson['qs']) == 2 and len(lesson['criteria']) == 3 for lesson in lessons)
           PY
+  deploy:
+    name: Deploy to Beget
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.BEGET_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: beget-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Upload public_html over SSH
+        shell: bash
+        env:
+          BEGET_HOST: ${{ secrets.BEGET_HOST }}
+          BEGET_USER: ${{ secrets.BEGET_USER }}
+          BEGET_PATH: ${{ secrets.BEGET_PATH }}
+          BEGET_SSH_KEY: ${{ secrets.BEGET_SSH_KEY }}
+          BEGET_KNOWN_HOSTS: ${{ secrets.BEGET_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          for name in BEGET_HOST BEGET_USER BEGET_PATH BEGET_SSH_KEY BEGET_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing repository secret $name"
+              exit 1
+            fi
+          done
+
+          if [[ ! "$BEGET_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ||
+                ! "$BEGET_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ||
+                ! "$BEGET_PATH" =~ ^(/[a-zA-Z0-9._-]+)+/public_html/?$ ||
+                "$BEGET_PATH/" == */../* || "$BEGET_PATH/" == */./* ]]; then
+            echo "::error::Check the Beget SSH host, login, and absolute public_html path"
+            exit 1
+          fi
+
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is already on main. Skipping this deployment."
+            exit 0
+          fi
+
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$BEGET_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$BEGET_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+          ssh_command="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          target="$BEGET_USER@$BEGET_HOST"
+          $ssh_command "$target" "test -d '$BEGET_PATH' && test -w '$BEGET_PATH' && command -v rsync >/dev/null"
+          rsync -rt --delay-updates -e "$ssh_command" public_html/ "$target:${BEGET_PATH%/}/"
