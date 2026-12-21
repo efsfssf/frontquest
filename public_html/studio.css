@@ -1,0 +1,78 @@
+.editor textarea[hidden], .studio button[hidden] { display:none }
+.studio {
+  --night:#202139;
+  margin:10px 0 18px;
+  border-radius:15px;
+  color:#f6f4ff;
+  background:var(--night);
+  overflow:visible;
+  min-width:0;
+  text-align:left;
+}
+.studio:focus-within { box-shadow:0 0 0 3px #aa93fe77 }
+.studio-tools,.studio-bottom,.walk-controls {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:10px 14px;
+}
+.studio-tools { flex-wrap:wrap; border-bottom:1px solid #3b3d54 }
+.studio-tools select {
+  color:inherit; font:700 13px Manrope,sans-serif; padding:6px;
+  border:1px solid #52516d; border-radius:8px; background:#33344c;
+  margin-right:auto; max-width:100%; opacity:1;
+}
+.studio-tools button { font:20px/1 system-ui; color:#dddafa; border-radius:7px; min-width:31px; height:32px }
+.studio-tools button:hover { background:#494965 }
+.studio-tools [data-tool=suggest] { font:700 13px Manrope,sans-serif; background:#473d72; color:#ede5ff; padding:0 11px }
+.studio-tools [data-tool=suggest]:hover { background:#6454a2 }
+.studio-bottom { justify-content:space-between; font-size:12px; color:#c6c5dc; border-top:1px solid #393953 }
+.studio .cm-editor { background:#1c1e31; color:#e1e4ff; font-size:15px; text-align:left }
+.studio .cm-editor.cm-focused { outline:0 }
+.studio .cm-scroller { min-height:275px; max-height:55vh; font-family:Consolas,Menlo,monospace; line-height:1.62; overscroll-behavior:contain }
+.studio .cm-content { padding:15px 0 }
+.studio .cm-line { padding-left:10px }
+.studio .cm-gutters { background:#1c1e31; color:#9396b4 }
+.studio .cm-activeLine,.studio .cm-activeLineGutter { background:#34344d }
+.studio .cm-tooltip { border:1px solid #54536a; border-radius:8px; background:#292a46; color:#eaeaff; box-shadow:0 5px 18px #14142466; max-width:min(78vw,470px) }
+.studio .cm-tooltip-autocomplete > ul { font-size:14px; max-height:180px }
+.studio .cm-tooltip-autocomplete > ul > li { padding:5px 9px }
+.studio .cm-completionDetail { font:550 12px Manrope,sans-serif; opacity:.86; margin-left:12px }
+.studio.expanded { position:fixed; z-index:30; inset:0; margin:0; border-radius:0; display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom) }
+.studio.expanded .studio-doc { flex:1; min-height:0 }
+.studio.expanded .cm-editor { height:100% }
+.studio.expanded .cm-scroller { max-height:none; min-height:0 }
+body:has(.studio.expanded) { overflow:hidden }
+.walkthrough { background:#f6f5ff; border:1px solid #e3dfff; border-radius:17px; padding:16px 18px; margin:17px 0 }
+.walkthrough summary { color:#443977; font-size:15px }
+.walkthrough summary b { display:inline-grid; place-items:center; background:#e6e1ff; color:#6343dd; width:26px; height:26px; border-radius:8px; flex-shrink:0 }
+.walkthrough[open] summary b { transform:rotate(90deg) }
+.walk-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:17px }
+.walk-tile { background:white; border:1.5px solid #e4e1f5; border-radius:13px; padding:13px 8px; text-align:center; overflow-wrap:anywhere }
+.walk-tile.current { color:#5433ca; background:#ebe6ff; border-color:#967af6; box-shadow:inset 0 -3px #8566eb }
+.walk-tile.current small { color:#533db5 }
+.walk-tile code { display:block; margin-top:6px; font-weight:bold; font-size:15px }
+.walkthrough .walk-body p { font-size:14px; line-height:1.6; margin:14px 0; min-height:3.2em }
+.walk-log { display:flex; align-items:center; gap:16px; margin-top:10px; padding:10px 14px; background:#202139; color:#d3d0e9; font-size:13px; border-radius:10px }
+.walk-log code { color:#9cf1c3; font-size:16px; letter-spacing:.08em }
+.walk-controls { justify-content:space-between; padding:0; font-size:13px; color:#767492 }
+.walk-controls button { background:white; color:var(--violet); border-radius:9px; padding:8px 12px }
+.walk-controls button:last-child { background:var(--violet); color:white }
+.walk-controls button:disabled { opacity:.5 }
+@media(max-width:600px){
+  .studio { margin-inline:-11px }
+  .studio-tools { padding:8px 6px; gap:2px }
+  .studio-tools [data-tool=suggest] { font-size:12px; padding:0 6px }
+  .studio-tools select { padding:5px 2px; font-size:12px }
+  .studio .cm-editor { font-size:16px }
+  .studio .cm-completionDetail { display:none }
+  .studio-bottom { font-size:11px; flex-wrap:wrap }
+  .walkthrough { padding:13px }
+  .walk-strip { grid-template-columns:1fr; gap:6px }
+  .walk-tile { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; gap:7px; text-align:right }
+  .walk-tile small { text-align:left }
+  .walk-tile code { margin-top:0; font-size:14px }
+  .walk-controls button { padding:9px; font-size:12px }
+}
+.studio .cm-tooltip-autocomplete > ul > li { color:#f2f0ff; line-height:1.55; margin:0; text-align:left; font-weight:500 }
+.studio .cm-tooltip-autocomplete > ul > li[aria-selected=true] { background:#6845d9; color:white }

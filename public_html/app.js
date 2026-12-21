@@ -1347,6 +1347,7 @@ function render(scroll = true) {
     (demo ? 'Локальная версия · данные в браузере' : 'Frontend Developer') +
     btn('go profile', 'Настройки и MCP', 'text') +
     '</footer>'
+  window.FrontQuestStudio?.refresh(page, v, d, Number(b))
   if (scroll) window.scrollTo(0, 0)
   if ($('#clock')) {
     const tick = () => {
@@ -1625,3 +1626,4 @@ async function boot() {
   }
 }
 boot()
+
