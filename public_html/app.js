@@ -719,7 +719,9 @@ function lesson(d, i) {
               .join('')
           : '<h1>' +
             esc(l.oral) +
-            '</h1><p>Сначала ответь вслух за 90 секунд. Запиши главные мысли и пример из своего проекта.</p>' +
+            '</h1>' +
+            (d === 1 ? '<details class="walkthrough"><summary>Как построить ответ</summary><p>Пусть при клике count равен 2. Обработчик ставит таймер, а до его срабатывания экран показывает 3. Разбери три момента. Когда создалась функция таймера? Из какого рендера она читает count? Что изменится, если для прибавления использовать setCount(prev =&gt; prev + 1)?</p></details>' : '') +
+            '<p>Сначала ответь вслух за 90 секунд. Запиши главные мысли и пример из своего проекта.</p>' +
             editor(k, '', 'Твой ответ') +
             hint(l.answer, 'Сравнить с ориентиром')
   return (
@@ -776,23 +778,11 @@ function testResult(d) {
         (a.pass ? 'success' : 'error') +
         '">' +
         esc(a.text) +
-        '</p>'
+        '</p>' + (window.FQGuide?.explain(d,a) || '')
     : ''
 }
 // Student JS runs in a temporary Worker under a sandboxed opaque-origin frame.
-async function runTests(d) {
-  const src = s.drafts['work' + d] || course[d - 1].starter
-  if (!src.trim()) return toast('Введи код.')
-  let runnable = src
-  if ($('.studio select')?.value === 'TypeScript') {
-    try {
-      runnable = FQLib.transform(src, {transforms:['typescript']}).code
-    } catch (err) {
-      $('#results').textContent = err.message
-      return
-    }
-  }
-  const cases = course[d - 1].tests
+function evaluateCases(runnable, cases) {
   const body =
     '"use strict"; (async()=>{' +
     runnable +
@@ -815,8 +805,7 @@ async function runTests(d) {
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; connect-src 'none'\"><script>" +
     runner +
     '<\/script>'
-  $('#results').textContent = 'Проверяю…'
-  const response = await new Promise((resolve) => {
+  return new Promise((resolve) => {
     const finish = (x) => {
       clearTimeout(t)
       window.removeEventListener('message', recv)
@@ -834,6 +823,23 @@ async function runTests(d) {
     frame.onload = () => frame.contentWindow.postMessage(body, '*')
     document.body.appendChild(frame)
   })
+}
+async function runTests(d) {
+  const src = s.drafts['work' + d] || course[d - 1].starter
+  if (!src.trim()) return toast('Введи код.')
+  let runnable = src
+  if ($('.studio select')?.value === 'TypeScript') {
+    try {
+      runnable = FQLib.transform(src, {transforms:['typescript']}).code
+    } catch (err) {
+      $('#results').textContent = err.message
+      return
+    }
+  }
+  const cases = course[d - 1].tests
+  $('#results').textContent = 'Проверяю…'
+  const response = await evaluateCases(runnable, cases)
+
   if (src !== (s.drafts['work' + d] ?? course[d - 1].starter)) return
   const pass =
     Array.isArray(response) &&
@@ -1322,7 +1328,10 @@ function profile() {
     '</aside></div>'
   )
 }
+let closeGuide
 function render(scroll = true) {
+  closeGuide?.()
+  closeGuide = null
   if (info.auth) return auth()
   clearInterval(clockId)
   let [v, a, b] = location.hash.slice(1).split('/'),
@@ -1358,6 +1367,7 @@ function render(scroll = true) {
     btn('go profile', 'Настройки и MCP', 'text') +
     '</footer>'
   window.FrontQuestStudio?.refresh(page, v, d, Number(b))
+  if (v === 'lesson' && Number(b) === 2) closeGuide = window.FQGuide?.mount(page,d)
   if (scroll) window.scrollTo(0, 0)
   if ($('#clock')) {
     const tick = () => {
