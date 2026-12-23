@@ -148,10 +148,11 @@ const numSteps = (d) => Object.keys(s.steps[d] || {}).length,
       (a, b) => a + Object.keys(b).reduce((v, i) => v + awards[i], 0),
       0,
     ) +
-    Object.keys(s.extra).length * 25
+    Object.keys(s.extra).length * 25 + Object.keys(s.bonuses || {}).length * 10
+const studied = k => !!s.steps[Number(k.split('.')[0])]?.[0]
 const reviews = () =>
     Object.entries(s.stats)
-      .filter(([k, v]) => v.due && v.due <= today)
+      .filter(([k, v]) => studied(k) && v.due && v.due <= today)
       .map(([k]) => k),
   extras = () => info.tasks.filter((t) => !s.extra[t.id])
 function toast(msg) {
@@ -546,7 +547,9 @@ function home() {
     '</h2>' +
     pill(numSteps(day) + ' из 4', 'gray') +
     '</div>' +
+    (day===2 && !done(2) ? '<div class="notice">'+btn('go lesson/2/0','Разобрать this и bind с нуля →','text')+'</div>' : '') +
     taskRows(day) +
+    FQMentor.cards() +
     '</section><aside>' +
     series() +
     progress() +
@@ -557,6 +560,7 @@ function home() {
 function plan() {
   return (
     title('План обучения', '30 дней · 45 часов · проект «Очередь поддержки»') +
+    FQMentor.cards() +
     '<div class="grid"><section>' +
     ranges
       .map(
@@ -621,6 +625,7 @@ function dayPage(d) {
       ? '<p class="notice">Предпросмотр. Зачёт откроется после предыдущих занятий и наступления даты урока.</p>'
       : '') +
     taskRows(d) +
+    ([11,12,15,18,20,24,30].includes(d) ? '<div class="notice">'+btn('go project/'+([11,12,15,18,20,24,30].indexOf(d)+1),'Перейти к этапу проекта →','text')+'</div>' : '') +
     notes(d) +
     '</section>'
   )
@@ -660,7 +665,9 @@ function lesson(d, i) {
     i === 0
       ? '<h1>' +
         esc(l.title) +
-        '</h1><p>' +
+        '</h1>' +
+        (d===2 ? FQMentor.intro()+'<h3>Краткий конспект</h3>' : FQGuide.preview(d)) +
+        '<p>' +
         esc(l.p1) +
         '</p><pre>' +
         esc(l.code) +
@@ -677,6 +684,7 @@ function lesson(d, i) {
         ? '<h1>Проверка знаний</h1><p>Два вопроса по теме «' +
           esc(l.title) +
           '». Разбор появится после ответа. Ошибки попадут в практику.</p>' +
+          (d===2 ? '<div class="notice">'+btn('go lesson/2/0','Сначала разобраться в bind за 8 шагов','text')+'</div>' : '') +
           btn('beginquiz ' + d, 'Начать тест ' + arr, 'primary')
         : i === 2
           ? '<h1>' +
@@ -721,6 +729,7 @@ function lesson(d, i) {
             esc(l.oral) +
             '</h1>' +
             (d === 1 ? '<details class="walkthrough"><summary>Как построить ответ</summary><p>Пусть при клике count равен 2. Обработчик ставит таймер, а до его срабатывания экран показывает 3. Разбери три момента. Когда создалась функция таймера? Из какого рендера она читает count? Что изменится, если для прибавления использовать setCount(prev =&gt; prev + 1)?</p></details>' : '') +
+            (d===2 ? '<details class="walkthrough" open><summary>Начни с простого примера</summary><p>Представь две кнопки. Для обычного метода важно, какая кнопка его вызвала. Поле со стрелкой создаётся отдельно для каждого экземпляра и помнит его this. Покажи, что будет при передаче функции в обработчик, и только потом назови термины.</p><pre>class Button {\n  read() { return this.title }\n  fixed = () =&gt; this.title\n}\nconst b = new Button()\nb.title = "Вход"\nconst f = b.fixed\nconsole.log(f())</pre></details>' : '') +
             '<p>Сначала ответь вслух за 90 секунд. Запиши главные мысли и пример из своего проекта.</p>' +
             editor(k, '', 'Твой ответ') +
             hint(l.answer, 'Сравнить с ориентиром')
@@ -742,6 +751,7 @@ function lesson(d, i) {
         '</div>'
       : '') +
     '</article>' +
+    ([11,12,15,18,20,24,30].includes(d) ? '<div class="notice">'+btn('go project/'+([11,12,15,18,20,24,30].indexOf(d)+1),'Перейти к этапу проекта →','text')+'</div>' : '') +
     notes(d) +
     '</section>'
   )
@@ -916,6 +926,7 @@ function quizPage() {
       ? '<p class="notice">' +
         (ans === 1 ? 'Верно. ' : 'Разберём ошибку. ') +
         esc(qa[4]) +
+        (d === '2' && ans!==1 ? (i==='0' ? ' Сначала найди объект внутри bind(…). Именно в нём ищи title. У child есть своё поле, до base поиск не дойдёт.' : ' Два bind создают две разные функции. Нужна та самая функция, которую запомнила кнопка.') : '') +
         '</p>' +
         btn(
           'nextq',
@@ -1056,10 +1067,11 @@ function resume(d) {
 function drill() {
   let due = reviews(),
     weak = Object.entries(s.stats)
-      .filter(([, v]) => v.wrong)
+      .filter(([k, v]) => studied(k) && v.wrong)
       .sort((a, b) => b[1].wrong - a[1].wrong)
   return (
     title('Практика', 'Повторяй ошибки и решай дополнительные задачи.') +
+    FQMentor.cards() +
     '<div class="grid"><section><article class="card"><h2>Повторение · ' +
     due.length +
     '</h2><p>Ошибки возвращаются сразу. После успеха вопрос появится через 1, 3 и 7 дней.</p>' +
@@ -1350,6 +1362,8 @@ function render(scroll = true) {
     plan,
     drill,
     mock,
+    project: () => FQMentor.project(d),
+    bonus: FQMentor.bonus,
     lib: library,
     profile,
     day: () => dayPage(d),
@@ -1367,6 +1381,7 @@ function render(scroll = true) {
     btn('go profile', 'Настройки и MCP', 'text') +
     '</footer>'
   window.FrontQuestStudio?.refresh(page, v, d, Number(b))
+  if (v === 'lesson' && d===2 && Number(b)===0) FQMentor.teach()
   if (v === 'lesson' && Number(b) === 2) closeGuide = window.FQGuide?.mount(page,d)
   if (scroll) window.scrollTo(0, 0)
   if ($('#clock')) {
@@ -1407,6 +1422,7 @@ document.addEventListener('input', (e) => {
       save().catch(() => {})
     }, 480)
   }
+  if (ta.dataset.stage) FQMentor.checkStage(ta).catch(()=>{})
   if (ta.dataset.check) {
     ;(s.checks[ta.dataset.day] ??= {})[ta.dataset.check] = ta.checked
     save().catch(() => {})
@@ -1440,6 +1456,11 @@ async function action(cmd) {
   let [op, a, b] = cmd.split(' '),
     d = Number(a)
   switch (op) {
+    case 'exportApp': return FQMentor.exportApp(d)
+    case 'guideHelp': return FQMentor.help(d)
+    case 'answerBonus': return FQMentor.answer(d)
+    case 'advanceBonus': return FQMentor.advance()
+    case 'repeatBonus': return FQMentor.reset()
     case 'go':
       go(a)
       break
@@ -1496,8 +1517,8 @@ async function action(cmd) {
       break
     case 'random': {
       let keys = course
-        .slice(0, Math.max(3, next()))
-        .flatMap((_, i) => [i + 1 + '.0', i + 1 + '.1'])
+        .flatMap((_, i) => [i + 1 + '.0', i + 1 + '.1']).filter(studied)
+      if (!keys.length) return toast('Сначала пройди теорию первого дня.')
       quiz(keys.sort(() => Math.random() - 0.5).slice(0, 5))
       break
     }

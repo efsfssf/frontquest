@@ -95,10 +95,10 @@ window.FrontQuestStudio = (() => {
 
   function mount(textarea, day, hasTests) {
     const key = textarea.dataset.draft
-    const languages = hasTests ? ['JavaScript', 'TypeScript'] : modes
+    const languages = key.startsWith('project') ? ['TSX'] : hasTests ? ['JavaScript', 'TypeScript'] : modes
     let saved = choices.get(key)
     try { saved ||= localStorage.getItem('fq-mode-' + key) } catch {}
-    const mode = languages.includes(saved) ? saved : hasTests ? 'JavaScript' : languageFor(day)
+    const mode = key.startsWith('project') ? 'TSX' : languages.includes(saved) ? saved : hasTests ? 'JavaScript' : languageFor(day)
     const shell = document.createElement('section')
     shell.className = 'studio'
     shell.innerHTML = `
@@ -144,7 +144,7 @@ window.FrontQuestStudio = (() => {
         FQCode.linter(syntaxMarkers, {delay: 550}),
         FQCode.EditorState.changeFilter.of(tr => {
           if (tr.newDoc.length <= textarea.maxLength || tr.newDoc.length <= tr.startState.doc.length) return true
-          status.textContent = 'Лимит — 10 000 символов'
+          status.textContent = 'Лимит — '+textarea.maxLength+' символов'
           return false
         }),
         FQCode.EditorView.updateListener.of(update => {

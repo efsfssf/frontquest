@@ -188,8 +188,12 @@ window.FQGuide = (() => {
        'Кто стоит слева от точки в player.run(5)? Как внутри run обратиться к нему, не зная имени player?', 'Используй this. fn — функция, которую вызываем. В this нужен владелец вызова. Альтернатива — fn.call(this, ...args).']
     ],
     2: [
+      ['Прочитай своё поле','Метод вызывается как dog.say(). Замени ??? так, чтобы имя читалось у объекта, который вызвал метод.','dog.say() // Шарик','function say() { return ???.name }\nconst dog = {name: "Шарик", say}',"return dog.say()==='Шарик' && ({name:'Рекс',say}).say()==='Рекс'",'При другом вызове слева от точки может оказаться другой объект.','Внутри обычного метода обратись к this.'],
+      ['Сохрани вызов на потом','Верни из prepare функцию, которая запомнит cat. Не запускай её внутри prepare.','const speak = prepare({name:"Мурка"})\nspeak() // Мурка','function say() { return this.name }\nfunction prepare(cat) {\n  return say.bind(???)\n}',"const cat={name:'Мурка'};const f=prepare(cat);cat.name='Луна';return typeof f==='function'&&f()==='Луна'",'У bind первым аргументом идёт объект, который станет this.','В каком параметре prepare лежит кошка? Передай этот параметр в bind.'],
+      ['Запомни первый аргумент','У bind после объекта можно передать значения, которые функция получит при запуске перед остальными аргументами. Подготовь прибавление пяти.','const addFive = prepare()\naddFive(3) // 8','function sum(a,b) { return a+b }\nfunction prepare() {\n  return sum.bind(null, ???)\n}',"const f=prepare();return f(3)===8&&f(9)===14",'В sum не используется this, поэтому допустим null. Какое число всегда идёт первым?','На месте ??? нужен первый аргумент a. Значение b появится при вызове addFive.'],
       ['Склей два списка','Массив head хранит начало, tail — продолжение. Верни один плоский массив из их элементов.','const a = [1, 2]\nconsole.log([...a, 3]) // [1, 2, 3]','function join(head, tail) {\n  return [???]\n}',"return JSON.stringify(join([1,2],[3,4]))==='[1,2,3,4]'&&join([],[]).length===0",'Как разложить массив прямо внутри другого массива?','Раскрой каждый массив тремя точками, раздели их запятой.'],
       ['Назначь владельца','Объект для this известен заранее. Передай его функции read.','function read() { return this.title }','function read() { return this.title }\nfunction titleOf(obj) {\n  return read.apply(???, [])\n}',"return titleOf({title:'А'})==='А'&&titleOf({title:'Б'})==='Б'",'В каком параметре лежит объект с полем title?','Пустой массив означает, что read не ждёт параметров. Объект передай первым аргументом apply.']
+      ,['Собери два момента вызова','Теперь без bind. Внешняя функция запоминает начало. Внутренняя получает продолжение каждый раз заново. Замени ??? так, чтобы образовался один массив.',"const add = collect(1)\nadd(2,3) // [1,2,3]\nadd(4) // [1,4]",'function collect(...head) {\n  return function (...tail) {\n    return [???]\n  }\n}',"const f=collect(1);return JSON.stringify(f(2,3))==='[1,2,3]' && JSON.stringify(f(4))==='[1,4]'",'Не меняй head. Создай новый массив при каждом вызове.','Раскрой сначала head, затем tail. В полной задаче именно этот массив понадобится для apply.']
     ],
     3: [['Один ключ','Замени значение по ключу 7, сохранив остальные записи.','const m = new Map()\nm.set(1, "А")\nm.get(1) // А','function update(m, value) {\n  // добавь одну строку\n  return m\n}',"const m=new Map([[7,'a'],[2,'b']]);const r=update(m,'c');return r.get(7)==='c'&&r.get(2)==='b'&&r.size===2",'Метод set принимает сначала ключ, затем новое значение.','Передай в m.set число 7 и параметр value.']],
     5: [['Поймай отказ','Если job вернула отклонённый промис, верни строку «сбой». Успешное значение оставь как есть.','await safe(() => Promise.reject(Error())) // "сбой"','async function safe(job) {\n  try {\n    return job()\n  } catch {\n    return "сбой"\n  }\n}',"return await safe(()=>Promise.reject(Error()))==='сбой' && await safe(()=>Promise.resolve(false))===false",'Сейчас функция выходит из try раньше, чем узнаёт об отказе.','Поставь await перед вызовом job() внутри try.']],
@@ -217,6 +221,7 @@ window.FQGuide = (() => {
       ${exercises.length ? '<div class="mini"></div>' : ''}
       <div class="route-list"><strong>Как собрать решение</strong><ol>${steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol></div>`
     anchor.after(panel)
+    if (day===2) panel.querySelector('.coach-top').after(Object.assign(document.createElement('p'),{textContent:'В разминке можно использовать bind. В полной задаче ты повторишь его поведение вручную. fn — что вызвать, ctx — для какого объекта, head — что передали заранее.'}))
     const goal = panel.nextElementSibling
     const heading = document.createElement('h3')
     heading.textContent = 'Полная задача'
@@ -295,5 +300,9 @@ window.FQGuide = (() => {
     const i=course[day-1].tests.findIndex(([label])=>String(run.text).includes('✗ '+label))
     return i<0 ? '' : '<div class="coach-note"><b>С чего начать исправление</b><p>'+esc(feedback[day][i])+'</p></div>'
   }
-  return {mount,explain}
+  function preview(day) {
+    const [title, intro, sample, question, answer] = paths[day]
+    return '<details class="intro-hint"><summary>Если тема новая · '+esc(title)+'</summary><p>'+esc(intro)+'</p><pre>'+esc(sample)+'</pre><p>'+esc(question)+'</p><details><summary>Проверить себя</summary><p>'+esc(answer)+'</p></details></details>'
+  }
+  return {mount,explain,preview}
 })()
