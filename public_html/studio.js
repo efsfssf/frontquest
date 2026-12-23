@@ -6,10 +6,10 @@ window.FrontQuestStudio = (() => {
   let view, play
 
   function languageFor(day) {
-    if ([8, 9, 10, 15, 16, 17].includes(day)) return 'TypeScript'
-    if ([11, 12, 13, 14, 18, 22, 23].includes(day)) return 'TSX'
+    if ([8, 9, 10, 15, 17].includes(day)) return 'TypeScript'
+    if ([11, 12, 13, 14].includes(day)) return 'TSX'
     if ([19, 20].includes(day)) return 'CSS'
-    if ([6, 21, 25, 26, 27, 28, 30].includes(day)) return 'Текст'
+    if ([6, 16, 18, 21, 22, 23, 25, 26, 27, 28, 30].includes(day)) return 'Текст'
     return 'JavaScript'
   }
 

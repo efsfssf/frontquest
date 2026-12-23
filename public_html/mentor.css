@@ -35,3 +35,15 @@
 .intro-hint summary {color:#5136ab;font-size:14px}
 .intro-hint summary:before {content:'+'}
 .intro-hint[open]>summary:before,.intro-hint details[open]>summary:before {content:'−'}
+.lesson-page.step-0 .lesson:has(.walkthrough)>.learn-box,.lesson-page.step-0 .lesson:has(.walkthrough)>h3 {grid-column:1/-1}
+.lesson-page.step-0 .lesson:has(.walkthrough)>.walkthrough {grid-row:5/9}
+.learn-split>* {min-width:0}
+.learn-box .option {overflow-wrap:anywhere;white-space:normal}
+.learn-dots button {white-space:nowrap}
+.learn-box .learn-dots button {font-size:14px}
+.coach .route-list label {font-weight:550;font-size:15px;margin:8px 0;cursor:pointer}
+.coach .route-list input {vertical-align:middle;accent-color:#6245d6}
+.coach .route-list label:has(:checked) {color:#147855}
+.coach .location-note {font-size:14px;background:#fff;padding:12px 15px;border-radius:13px}
+.mini-code input[type=text] {font:16px/1.5 Manrope,sans-serif}
+@media(max-width:420px){.learn-box .learn-dots button {font-size:12px;padding:6px 2px}.coach .mini-top nav {flex-wrap:wrap}}

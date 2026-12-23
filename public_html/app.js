@@ -547,7 +547,7 @@ function home() {
     '</h2>' +
     pill(numSteps(day) + ' из 4', 'gray') +
     '</div>' +
-    (day===2 && !done(2) ? '<div class="notice">'+btn('go lesson/2/0','Разобрать this и bind с нуля →','text')+'</div>' : '') +
+    (!done(day) ? '<div class="notice">'+btn('go lesson/'+day+'/0','Разобрать тему по шагам →','text')+'</div>' : '') +
     taskRows(day) +
     FQMentor.cards() +
     '</section><aside>' +
@@ -666,7 +666,7 @@ function lesson(d, i) {
       ? '<h1>' +
         esc(l.title) +
         '</h1>' +
-        (d===2 ? FQMentor.intro()+'<h3>Краткий конспект</h3>' : FQGuide.preview(d)) +
+        FQMentor.intro(d) + '<h3>Краткий конспект</h3>' +
         '<p>' +
         esc(l.p1) +
         '</p><pre>' +
@@ -684,7 +684,7 @@ function lesson(d, i) {
         ? '<h1>Проверка знаний</h1><p>Два вопроса по теме «' +
           esc(l.title) +
           '». Разбор появится после ответа. Ошибки попадут в практику.</p>' +
-          (d===2 ? '<div class="notice">'+btn('go lesson/2/0','Сначала разобраться в bind за 8 шагов','text')+'</div>' : '') +
+          '<div class="notice">'+btn('go lesson/'+d+'/0','Повторить тему с нуля →','text')+'</div>' +
           btn('beginquiz ' + d, 'Начать тест ' + arr, 'primary')
         : i === 2
           ? '<h1>' +
@@ -698,7 +698,7 @@ function lesson(d, i) {
             '</pre></details>' +
             editor(
               k,
-              l.starter,
+              l.starter || FQStarter(d),
               l.tests
                 ? 'Решение · JS или TS'
                 : 'Решение, код или отчёт о проверке',
@@ -730,6 +730,7 @@ function lesson(d, i) {
             '</h1>' +
             (d === 1 ? '<details class="walkthrough"><summary>Как построить ответ</summary><p>Пусть при клике count равен 2. Обработчик ставит таймер, а до его срабатывания экран показывает 3. Разбери три момента. Когда создалась функция таймера? Из какого рендера она читает count? Что изменится, если для прибавления использовать setCount(prev =&gt; prev + 1)?</p></details>' : '') +
             (d===2 ? '<details class="walkthrough" open><summary>Начни с простого примера</summary><p>Представь две кнопки. Для обычного метода важно, какая кнопка его вызвала. Поле со стрелкой создаётся отдельно для каждого экземпляра и помнит его this. Покажи, что будет при передаче функции в обработчик, и только потом назови термины.</p><pre>class Button {\n  read() { return this.title }\n  fixed = () =&gt; this.title\n}\nconst b = new Button()\nb.title = "Вход"\nconst f = b.fixed\nconsole.log(f())</pre></details>' : '') +
+            (d>2 ? '<details class="intro-hint" open><summary>Как начать ответ</summary><p>'+esc(FQSteps[d].oral)+'</p></details>' : '') +
             '<p>Сначала ответь вслух за 90 секунд. Запиши главные мысли и пример из своего проекта.</p>' +
             editor(k, '', 'Твой ответ') +
             hint(l.answer, 'Сравнить с ориентиром')
@@ -1021,7 +1022,7 @@ async function nextQuestion() {
 async function complete(d, i) {
   if (!available(d) || s.steps[d]?.[i]) return
   if (i === 2) {
-    if ((s.drafts['work' + d] || '').trim().length < 15)
+    if ((s.drafts['work' + d] || '').trim().length < 15 || (s.drafts['work'+d] || '').trim()===FQStarter(d).trim())
       return toast('Сначала запиши решение.')
     if (course[d - 1].tests && !s.runs[d]?.pass)
       return toast('Сначала пройди автоматические тесты.')
@@ -1381,7 +1382,7 @@ function render(scroll = true) {
     btn('go profile', 'Настройки и MCP', 'text') +
     '</footer>'
   window.FrontQuestStudio?.refresh(page, v, d, Number(b))
-  if (v === 'lesson' && d===2 && Number(b)===0) FQMentor.teach()
+  if (v === 'lesson' && Number(b)===0) FQMentor.teach(d)
   if (v === 'lesson' && Number(b) === 2) closeGuide = window.FQGuide?.mount(page,d)
   if (scroll) window.scrollTo(0, 0)
   if ($('#clock')) {

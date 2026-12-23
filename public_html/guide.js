@@ -208,7 +208,12 @@ window.FQGuide = (() => {
     const anchor = page.querySelector('.lesson > h1')
     if (!anchor || !paths[day]) return
     const [title, intro, sample, question, answer, ...steps] = paths[day]
-    const exercises = drills[day] || []
+    const extra = window.FQSteps[day]?.tasks || []
+    const prior = drills[day] || []
+    const exercises = extra.length ? [extra[0], ...prior, extra[1]] : prior
+    const typescript = [8,9,10].includes(day)
+    const passed = j => drafts.get(day+'-'+j)?.ok ?? s.warmups?.['d'+day+'q'+j]
+
     const panel = document.createElement('section')
     panel.className = 'coach'
     panel.innerHTML = `
@@ -219,10 +224,38 @@ window.FQGuide = (() => {
         <details><summary>Сверить рассуждение</summary><p>${esc(answer)}</p></details></div>
       </div>
       ${exercises.length ? '<div class="mini"></div>' : ''}
-      <div class="route-list"><strong>Как собрать решение</strong><ol>${steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol></div>`
+      <div class="route-list"><strong>От разминки к полной задаче</strong><ol>${steps.map((t,i)=>'<li><label><input type="checkbox" data-part="'+day+'-'+i+'" '+(s.parts?.[day+'-'+i]?'checked':'')+'> '+esc(t)+'</label></li>').join('')}</ol><small>Сделай первый пункт в основном редакторе и проверь результат. Затем переходи к следующему. Отметки для себя, без влияния на зачёт.</small></div>`
     anchor.after(panel)
+    panel.querySelectorAll('[data-part]').forEach(input=>input.onchange=()=>{
+      s.parts={...s.parts,[input.dataset.part]:input.checked}
+      save().catch(()=>{})
+    })
+    if([6,8,9,10,12,15,16,17,18,19,20,21,22,23,25,26,27,28,30].includes(day)){
+      const where=document.createElement('p')
+      where.className='location-note'
+      where.textContent= [8,9,10].includes(day)?'Здесь запускается TypeScript без проверки типов. Проверь типы отдельно в TS Playground или tsc.':
+        [6,21,23,28,30].includes(day)?'Формат ответа — план, схема или отчёт. Запиши его под полной задачей. В разминке достаточно короткого ответа.':
+        [12,15,17].includes(day)?'Сначала проверь логику здесь. Для задания с внешними библиотеками используй отдельный проект.':
+        'Разминка работает на сайте. Основную проверку проведи в своём проекте, затем запиши код или результаты ниже.'
+      panel.querySelector('.coach-top').after(where)
+    }
     if (day===2) panel.querySelector('.coach-top').after(Object.assign(document.createElement('p'),{textContent:'В разминке можно использовать bind. В полной задаче ты повторишь его поведение вручную. fn — что вызвать, ctx — для какого объекта, head — что передали заранее.'}))
     const goal = panel.nextElementSibling
+    if(!course[day-1].starter && FQStarter(day) && !s.drafts['work'+day]){
+      const hint=document.createElement('p')
+      hint.className='notice'
+      hint.textContent=({
+        4:'В редакторе уже есть исходный пример. Запиши прогноз в комментарии до запуска.',
+        8:'Заготовка пока отвечает false для обеих записей. Добейся true только для правильной заявки.',
+        9:'До заполнения функции увидишь undefined. Сначала добейся вывода [7, 3].',
+        10:'Ветка loading пока не описана, поэтому выводится undefined. Начни с неё.',
+        11:'Нажми «Запуск», затем кнопку счётчика. Сначала посмотри, что происходит с двумя обновлениями.',
+        12:'В превью уже есть две строки. Пока кнопки не меняют данные. Начни с обработчика toggle.',
+        13:'Нажми «Запуск» и «Ввести a, затем ab». Через секунду увидишь устаревшее a. Это ошибка для исправления.',
+        14:'Нажми «Заменить список». Входные данные изменятся, но экран останется прежним. Найди причину.'
+      })[day] || 'В редакторе оставлена основа для ответа. Дополни её своими наблюдениями. Не отмечай то, что не удалось проверить.'
+      goal.after(hint)
+    }
     const heading = document.createElement('h3')
     heading.textContent = 'Полная задача'
     heading.tabIndex = -1
@@ -234,16 +267,18 @@ window.FQGuide = (() => {
     function show(i) {
       editor?.destroy()
       const [name, text, example, initial, test, tip, deeper] = exercises[i]
+      const short=Array.isArray(test)
       const key = day+'-'+i
+      const savedKey='d'+day+'q'+i
       const state = drafts.get(key) || {code:initial}
       drafts.set(key,state)
-      host.innerHTML = `<div class="mini-top"><strong>Разминка · JavaScript</strong><nav aria-label="Упражнения">${exercises.map((_,j)=>'<button type="button" aria-label="Упражнение '+(j+1)+'" aria-current="'+(i===j?'step':'false')+'">'+(drafts.get(day+'-'+j)?.ok?'✓ ':'')+(j+1)+'</button>').join('')}</nav></div>
+      host.innerHTML = `<div class="mini-top"><strong>Разминка ${i+1}/${exercises.length} · ${short?"Короткий ответ":typescript?"TypeScript":"JavaScript"}</strong><nav aria-label="Упражнения">${exercises.map((_,j)=>'<button type="button" aria-label="Упражнение '+(j+1)+'" aria-current="'+(i===j?'step':'false')+'">'+(passed(j)?'✓ ':'')+(j+1)+'</button>').join('')}</nav></div>
       <div class="coach-grid">
       <div><h2>${esc(name)}</h2><p>${esc(text)}</p><pre>${esc(example)}</pre>
       <details><summary>Намёк</summary><p>${esc(tip)}</p><details><summary>Объяснить подробнее</summary><p>${esc(deeper)}</p></details></details></div>
       <div><div class="mini-code"></div>
       <div class="mini-actions"><button type="button">Проверить</button><button type="button">${i+1<exercises.length?'Далее →':'К задаче ↓'}</button></div>
-      <div role="status"></div><small>Это отдельный черновик до перезагрузки страницы. XP и серия не меняются.</small></div></div>`
+      <div role="status"></div><small>Отметка об успехе сохранится. Текст разминки — только до перезагрузки. XP и серия не меняются.</small></div></div>`
       const box = host.querySelector('.mini-code')
       const result = host.querySelector('[role=status]')
       const [check,next] = host.querySelectorAll('.mini-actions button')
@@ -255,14 +290,26 @@ window.FQGuide = (() => {
         result.textContent=''
         tabs[i].textContent=i+1
       }
-      if (window.FQCode) {
-        editor = new FQCode.EditorView({parent:box,doc:state.code,extensions:[FQCode.basicSetup,FQCode.oneDark,FQCode.javascript(),FQCode.EditorView.lineWrapping,FQCode.EditorView.contentAttributes.of({'aria-label':'Код разминки'}),FQCode.EditorView.updateListener.of(u=>{if(u.docChanged) change(u.state.doc.toString())})]})
+      if (short) {
+        const input=document.createElement('input')
+        input.type='text'
+        input.maxLength=140
+        input.autocomplete='off'
+        input.placeholder='Введи короткий ответ'
+        input.setAttribute('aria-label','Ответ на разминку')
+        input.value=state.code
+        input.oninput=()=>change(input.value)
+        input.onkeydown=e=>{if(e.key==='Enter')check.click()}
+        box.append(input)
+      } else if (window.FQCode) {
+        editor = new FQCode.EditorView({parent:box,doc:state.code,extensions:[FQCode.basicSetup,FQCode.oneDark,FQCode.javascript({typescript}),FQCode.EditorView.lineWrapping,FQCode.EditorView.contentAttributes.of({'aria-label':'Код разминки'}),FQCode.EditorView.updateListener.of(u=>{if(u.docChanged) change(u.state.doc.toString())})]})
       } else {
         const area = document.createElement('textarea')
         area.value=state.code
         area.oninput=()=>change(area.value)
         box.append(area)
       }
+      if (!state.ok && s.warmups?.[savedKey]) result.textContent='Ранее получилось. Попробуй ещё раз по памяти.'
       if (state.ok) result.textContent='✓ Получилось!'
       next.onclick=()=> i+1<exercises.length ? show(i+1) : panel.querySelector('button').click()
       check.onclick=async()=>{
@@ -272,16 +319,25 @@ window.FQGuide = (() => {
         result.textContent='Проверяю…'
         check.disabled=true
         try {
-          const response=await evaluateCases(code,[[name,test]])
+          const clean=x=>x.trim().replace(/\s+/g,'').replace(/^['"]|['"]$/g,'').toLowerCase()
+          const response=short ? [test.some(x=>clean(x)===clean(code))] :
+            await evaluateCases(typescript?FQLib.transform(code,{transforms:['typescript']}).code:code,[[name,test]])
           if(!check.isConnected || state.code!==code)return
           const r=Array.isArray(response)?response[0]:response
           state.ok=r===true
           result.textContent=state.ok ? '✓ Получилось! Попробуй объяснить, почему это работает.' : (typeof r==='string'?r.slice(0,180)+' · ':'')+tip
+          if(state.ok){
+            if(short) result.textContent='✓ Верно. '+deeper
+            s.warmups={...s.warmups,[savedKey]:true}
+            save().catch(()=>{})
+          }
           tabs[i].textContent=(state.ok?'✓ ':'')+(i+1)
+        } catch(error) {
+          result.textContent=error.message+' · '+tip
         } finally {check.disabled=false}
       }
     }
-    show(0)
+    show(Math.max(0,exercises.findIndex((_,j)=>!passed(j))))
     return ()=>editor?.destroy()
   }
   const feedback = {

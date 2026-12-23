@@ -1,6 +1,6 @@
 'use strict'
 window.FQMentor = (() => {
-  const basics = [
+  const bindSteps = [
     ['Кто говорит?', 'Объект — это набор данных. Здесь name хранит имя, а say — функция внутри объекта. Такую функцию называют методом. В последней строке посмотри, что стоит слева от точки.',
      "const dog = {\n  name: 'Шарик',\n  say() { return this.name }\n}\ndog.say()", 'Что вернёт dog.say()?', ['Шарик','dog','undefined'],0,
      'В вызове dog.say() слово this указывает на dog. Подставь dog вместо this только для этого вызова. Получится dog.name, то есть «Шарик».'],
@@ -26,18 +26,24 @@ window.FQMentor = (() => {
      "const handler = read.bind(child)\nbutton.addEventListener('click', handler)\nbutton.removeEventListener('click', ???)",'Что поставить вместо ??? при тех же настройках подписки?', ['handler','read.bind(child)','read'],0,
      'Передай сохранённый handler с тем же значением capture. Повторный bind создаст другую функцию, и прежний обработчик останется. Правило про смену this относится к обычным функциям. У стрелок this берётся снаружи.']
   ]
-  function intro() {
-    return `<div class="learn-box" id="micro"><div class="learn-top"><strong>С нуля · this и bind</strong><small>Можно ошибаться · без оценки</small></div><div id="micro-body"></div></div>`
+  const stepsFor = day => day===2 ? bindSteps : FQSteps[day].steps
+  function intro(day) {
+    return `<div class="learn-box" id="micro"><div class="learn-top"><strong>С нуля · ${stepsFor(day).length} шагов</strong><small>Можно ошибаться · без оценки</small></div><div id="micro-body"></div></div>`
   }
-  function teach() {
+  function teach(day) {
+    const basics=stepsFor(day)
+    const progress=()=>s.micro?.['d'+day] || {}
+    const mark=i=>progress()['q'+i]?.passed
+    const caption=()=>basics.filter((_,j)=>mark(j)).length+' из '+basics.length+' разобрано · без оценки'
+    $('#micro small').textContent=caption()
     const target = $('#micro-body')
     if (!target) return
     function show(i) {
       const [name,info,code,question,options,right,note] = basics[i]
-      target.innerHTML = `<div class="learn-dots">${basics.map((_,j)=>`<button aria-label="Шаг ${j+1}" aria-current="${i===j?'step':'false'}">${j+1}</button>`).join('')}</div>
-        <div class="learn-split"><div><h2>${name}</h2><p>${info}</p><pre>${esc(code)}</pre></div>
-        <div class="learn-answer"><strong>${question}</strong>${options.map(x=>`<button class="option">${esc(x)}</button>`).join('')}<div role="status"></div></div></div>
-        <div class="learn-top"><button class="text prev" ${i?'':'disabled'}>← Назад</button><button class="soft advance">${i===basics.length-1?(s.steps[2]?.[0]?'К тесту':'К конспекту'):'Далее →'}</button></div>`
+      target.innerHTML = `<div class="learn-dots">${basics.map((_,j)=>`<button aria-label="Шаг ${j+1}" aria-current="${i===j?'step':'false'}">${mark(j)?'✓ ':''}${j+1}</button>`).join('')}</div>
+        <div class="learn-split"><div><h2>${esc(name)}</h2><p>${esc(info)}</p><pre>${esc(code)}</pre></div>
+        <div class="learn-answer"><strong>${esc(question)}</strong>${options.map(x=>`<button class="option">${esc(x)}</button>`).join('')}<div role="status"></div></div></div>
+        <div class="learn-top"><button class="text prev" ${i?'':'disabled'}>← Назад</button><button class="soft advance">${i===basics.length-1?(s.steps[day]?.[0]?'К тесту':'К конспекту'):'Далее →'}</button></div>`
       const move = j => {show(j);$('#micro').scrollIntoView({block:'start'})}
       target.querySelectorAll('.learn-dots button').forEach((b,j)=>b.onclick=()=>move(j))
       const optionsUI=target.querySelectorAll('.option')
@@ -45,11 +51,20 @@ window.FQMentor = (() => {
         button.classList.add(j===right?'good':'bad')
         target.querySelector('[role=status]').textContent=(j===right?'Да. ':'Давай разберём. ')+note
         button.disabled=true
+        const slot = 'q'+i
+        const before = progress()[slot] || {errors:0}
+        const passed = before.passed || j===right
+        const item = {passed,errors:before.errors+(j===right?0:1)}
+        s.micro={...s.micro,['d'+day]:{...progress(),[slot]:item}}
+        if(passed) target.querySelectorAll('.learn-dots button')[i].textContent='✓ '+(i+1)
+        $('#micro small').textContent=caption()
+        save().catch(()=>{})
+
       })
       target.querySelector('.prev').onclick=()=>move(i-1)
-      target.querySelector('.advance').onclick=()=>i===basics.length-1?(s.steps[2]?.[0]?go('lesson/2/1'):$('#micro').nextElementSibling.scrollIntoView()):move(i+1)
+      target.querySelector('.advance').onclick=()=>i===basics.length-1?(s.steps[day]?.[0]?go('lesson/'+day+'/1'):$('#micro').nextElementSibling.scrollIntoView()):move(i+1)
     }
-    show(0)
+    show(Math.max(0,basics.findIndex((_,j)=>!mark(j))))
   }
 
   const stages = [
