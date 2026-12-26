@@ -128,11 +128,12 @@ const dateNow = () =>
       timeZone: 'UTC',
       ...opt,
     })
+const offsets = (day=31) => Object.entries(s.studyDays||{}).filter(([date,n])=>date<=today&&n<=day).length
 const numberDays = () =>
   s.start
     ? Math.max(
         1,
-        1 + Math.round((Date.parse(today) - Date.parse(s.start)) / 86400000),
+        1 + Math.round((Date.parse(today) - Date.parse(s.start)) / 86400000)-offsets(),
       )
     : 1
 const numSteps = (d) => Object.keys(s.steps[d] || {}).length,
@@ -423,7 +424,7 @@ function series() {
     ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
       .map((name, i) => {
         let date = dateAdd(today, i - weekday),
-          ok = s.start && date >= s.start && date < dateAdd(s.start, count())
+          ok = s.start && date >= s.start && date < dateAdd(s.start, count()+offsets())
         return (
           '<div class="' +
           (i === weekday ? 'now ' : '') +
@@ -474,27 +475,9 @@ function progress() {
   )
 }
 function boost() {
-  const due = reviews().length,
-    extra = extras().length
-  if (!s.diagnostic && !due && !extra)
-    return (
-      '<article class="card practice">' +
-      box('Target', 1) +
-      '<div><h3>Входная диагностика</h3><p>10 вопросов по вакансии, чтобы найти слабые места.</p>' +
-      btn('diagnostic', 'Начать тест' + I('ArrowRight', 16), 'text') +
-      '</div></article>'
-    )
-  return (
-    '<article class="card practice">' +
-    box('Dumbbell', 1) +
-    '<div><h3>Закрепление</h3><p>' +
-    (due || extra
-      ? 'К повторению — ' + due + '. Новых заданий — ' + extra
-      : 'На сегодня повторений больше нет.') +
-    '</p>' +
-    btn('go drill', 'К практике' + I('ArrowRight', 16), 'text') +
-    '</div></article>'
-  )
+  const n=extras().length
+  if(!n)return ''
+  return '<article class="card practice">'+box('Dumbbell',1)+'<div><h3>Задания наставника</h3>'+btn('go drill','Открыть · '+n,'text')+'</div></article>'
 }
 function home() {
   let n = count(),
@@ -590,7 +573,7 @@ function plan() {
                   esc(l.title) +
                   '</strong><small>' +
                   esc(l.tag) +
-                  (s.start ? ' · ' + formatDate(dateAdd(s.start, d - 1)) : '') +
+                  (s.start ? ' · ' + formatDate(dateAdd(s.start, d - 1+offsets(d))) : '') +
                   '</small></span>' +
                   (done(d)
                     ? ''
@@ -709,7 +692,7 @@ function lesson(d, i) {
                 testResult(d) +
                 '</div>'
               : '<p class="sub">Черновик сохраняется для разбора с наставником. Для внешних библиотек и запросов к API используй свой проект.</p>') +
-            hint(l.hint) +
+            (l.tests ? '' : '<p class="sub">Если застрял, открой подсказки под своим планом.</p>') +
             '<h3>Самопроверка</h3>' +
             l.criteria
               .map(
@@ -844,14 +827,22 @@ async function runTests(d) {
       runnable = FQLib.transform(src, {transforms:['typescript']}).code
     } catch (err) {
       $('#results').textContent = err.message
+      FQLab.attempt(d,src,err.message,false)
+      FQLab.showHistory(d)
+      await save()
       return
     }
   }
-  const cases = course[d - 1].tests
+  const cases = [...course[d - 1].tests]
+  if(d===5) cases.push(
+    ['Последовательность и лимит', "let active=0,calls=0,overlap=false;try{await retry(async()=>{calls++;if(active++)overlap=true;await new Promise(r=>setTimeout(r,8));active--;throw Error('x')},3)}catch{}return !overlap&&calls===3&&active===0"],
+    ['Исходная ошибка', "const e=Error('сбой');try{await retry(()=>{throw e},1);return false}catch(err){return err===e}"]
+  )
   $('#results').textContent = 'Проверяю…'
   const response = await evaluateCases(runnable, cases)
 
   if (src !== (s.drafts['work' + d] ?? course[d - 1].starter)) return
+  if (Array.isArray(response) && response.length!==cases.length) return toast('Получен неполный результат. Повтори проверку.')
   const pass =
     Array.isArray(response) &&
     response.length === cases.length &&
@@ -864,11 +855,13 @@ async function runTests(d) {
             ([label], i) =>
               (response[i] === true ? '✓ ' : '✗ ') +
               label +
-              (typeof response[i] === 'string' ? ' — ' + response[i] : ''),
+              (typeof response[i] === 'string' ? ' — ' + response[i].slice(0,160) : ''),
           )
           .join('\n')
       : String(response).slice(0, 300),
   }
+  FQLab.attempt(d,src,s.runs[d].text,pass)
+  FQLab.showHistory(d)
   await save()
   if ($('#results') && location.hash === '#lesson/' + d + '/2')
     $('#results').innerHTML = testResult(d)
@@ -893,10 +886,12 @@ function quizPage() {
   let key = q.keys[q.pos],
     [d, i] = key.split('.'),
     l = course[d - 1],
-    qa = l.qs[i]
+    variant = !q.d && !q.diagnostic ? FQLab.reviewQuestion(key) : null,
+    qa = q.current?.key === key ? q.current.qa : (variant?.qa || l.qs[i])
+  if(!q.current || q.current.key!==key)q.current={key,qa,code:variant?.code ?? (i==='0'?l.code:'')}
   if (!q.answered) {
-    q.order = [1, 2, 3]
-    for (let j = 2; j > 0; j--) {
+    q.order = qa[3]===null ? [1,2] : [1,2,3]
+    for (let j = q.order.length-1; j > 0; j--) {
       let r = Math.floor(Math.random() * (j + 1))
       ;[q.order[j], q.order[r]] = [q.order[r], q.order[j]]
     }
@@ -912,7 +907,7 @@ function quizPage() {
     '<h1>' +
     esc(qa[0]) +
     '</h1>' +
-    (i === '0' ? '<pre>' + esc(l.code) + '</pre>' : '') +
+    (q.current.code ? '<pre>' + esc(q.current.code) + '</pre>' : '') +
     q.order
       .map((a, j) =>
         btn(
@@ -927,7 +922,7 @@ function quizPage() {
       ? '<p class="notice">' +
         (ans === 1 ? 'Верно. ' : 'Разберём ошибку. ') +
         esc(qa[4]) +
-        (d === '2' && ans!==1 ? (i==='0' ? ' Сначала найди объект внутри bind(…). Именно в нём ищи title. У child есть своё поле, до base поиск не дойдёт.' : ' Два bind создают две разные функции. Нужна та самая функция, которую запомнила кнопка.') : '') +
+        (q.d && d === '2' && ans!==1 ? (i==='0' ? ' Сначала найди объект внутри bind(…). Именно в нём ищи title. У child есть своё поле, до base поиск не дойдёт.' : ' Два bind создают две разные функции. Нужна та самая функция, которую запомнила кнопка.') : '') +
         '</p>' +
         btn(
           'nextq',
@@ -946,7 +941,13 @@ async function pick(a) {
     v = (s.stats[k] ??= { wrong: 0, correct: 0, level: 0 }),
     [d, n] = k.split('.')
   if (!q.d || available(d)) {
+    const review=!q.d && !q.diagnostic
+    if(review)v.reviews=(v.reviews||0)+1
     if (a === 1) {
+      if(review){
+        FQLab.reward(k)
+        if(v.due && v.due<=today && v.level>=1)v.verified=true
+      }
       q.hits++
       v.correct++
       if (!q.wrong.has(k) && v.level < 4 && (!v.due || v.due <= today)) {
@@ -957,8 +958,10 @@ async function pick(a) {
       q.wrong.add(k)
       v.wrong++
       v.level = 0
-      v.due = today
-      v.lastError = course[d - 1].qs[n][a]
+      v.due = review ? dateAdd(today,1) : today
+      v.verified=false
+      v.lastError = q.current.qa[a]
+      v.lastQuestion = q.current.qa[0]
     }
     await save()
   } else if (a === 1) q.hits++
@@ -984,7 +987,7 @@ async function nextQuestion() {
         q.hits +
         '/10</h2><p>' +
         (q.wrong.size
-          ? 'Начни с тем ниже. Ошибки уже добавлены в повторение.'
+          ? 'Начни с тем ниже. Вопросы попадут в очередь после знакомства с каждой темой.'
           : 'В этой выборке все ответы верны. Проверь навык на практике без подсказок.') +
         '</p>' +
         [...q.wrong]
@@ -1012,7 +1015,7 @@ async function nextQuestion() {
       q.keys.length +
       '</h2><p>' +
       (q.hits < q.keys.length
-        ? 'Вернись к объяснениям и попробуй ещё раз.' +
+        ? (!q.d?'Ошибки вернутся завтра. В разделе «Мои навыки и ошибки» можно посмотреть ответы.':'Вернись к объяснениям и попробуй ещё раз.') +
           (q.d ? ' Для зачёта нужны оба верных ответа.' : '')
         : 'Хорошая работа!') +
       '</p>' +
@@ -1066,22 +1069,15 @@ function resume(d) {
   else go('lesson/' + d + '/' + [0, 1, 2, 3].find((i) => !s.steps[d]?.[i]))
 }
 function drill() {
-  let due = reviews(),
-    weak = Object.entries(s.stats)
+  let weak = Object.entries(s.stats)
       .filter(([k, v]) => studied(k) && v.wrong)
       .sort((a, b) => b[1].wrong - a[1].wrong)
   return (
     title('Практика', 'Повторяй ошибки и решай дополнительные задачи.') +
     FQMentor.cards() +
-    '<div class="grid"><section><article class="card"><h2>Повторение · ' +
-    due.length +
-    '</h2><p>Ошибки возвращаются сразу. После успеха вопрос появится через 1, 3 и 7 дней.</p>' +
-    btn(
-      due.length ? 'review' : 'random',
-      due.length ? 'Повторить сейчас' : 'Случайные вопросы',
-      'primary',
-    ) +
-    '</article><h2 class="heading">Задания наставника</h2><div class="rows">' +
+    FQLab.metrics() +
+    FQLab.rest() +
+    '<div class="grid"><section><h2 class="heading">Задания наставника</h2><div class="rows">' +
     (info.tasks.length
       ? [...info.tasks]
           .reverse()
@@ -1364,7 +1360,7 @@ function render(scroll = true) {
     drill,
     mock,
     project: () => FQMentor.project(d),
-    bonus: FQMentor.bonus,
+    bonus: drill,
     lib: library,
     profile,
     day: () => dayPage(d),
@@ -1423,6 +1419,10 @@ document.addEventListener('input', (e) => {
       save().catch(() => {})
     }, 480)
   }
+  if (ta.dataset.portfolio!==undefined) {
+    s.portfolio={...s.portfolio,[ta.dataset.portfolio]:ta.checked}
+    save().catch(()=>{})
+  }
   if (ta.dataset.stage) FQMentor.checkStage(ta).catch(()=>{})
   if (ta.dataset.check) {
     ;(s.checks[ta.dataset.day] ??= {})[ta.dataset.check] = ta.checked
@@ -1459,9 +1459,6 @@ async function action(cmd) {
   switch (op) {
     case 'exportApp': return FQMentor.exportApp(d)
     case 'guideHelp': return FQMentor.help(d)
-    case 'answerBonus': return FQMentor.answer(d)
-    case 'advanceBonus': return FQMentor.advance()
-    case 'repeatBonus': return FQMentor.reset()
     case 'go':
       go(a)
       break
@@ -1510,8 +1507,9 @@ async function action(cmd) {
         true,
       )
       break
+    case 'studyDay': return FQLab.pause()
     case 'review':
-      quiz(reviews())
+      quiz(FQLab.queue())
       break
     case 'one':
       quiz([a])

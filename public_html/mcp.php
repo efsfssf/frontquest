@@ -51,7 +51,7 @@ $s=$db['s'];
 $course=json_decode(file_get_contents(__DIR__.'/lessons.json'),true);
 $d=$args['day']??1;
 if($name==='get_progress'){
- $due=isset($s['start'])?min(30,1+(int)((strtotime(date('Y-m-d'))-strtotime($s['start']))/86400)):0;
+ $due=isset($s['start'])?min(30,1+(int)((strtotime(date('Y-m-d'))-strtotime($s['start']))/86400)-count($s['studyDays']??[])):0;
  $done=0;$plan=[];
  foreach($course as $i=>$row){
   $status=$s['steps'][$i+1]??[];
@@ -63,12 +63,12 @@ if($name==='get_progress'){
   [$num,$n]=explode('.',$key);$weak[]=['day'=>(int)$num,'question'=>$course[$num-1]['qs'][$n][0]]+$stat;
  }
  $tasks=[];foreach($db['tasks'] as $t)$tasks[]=[$t['day'],$t['title'],isset($s['extra'][$t['id']])];
- result(['today'=>date('Y-m-d'),'start'=>$s['start']??null,'dueThrough'=>$due,'completed'=>$done,'missedBeforeToday'=>max(0,$due-1-$done),'restoredSeries'=>$done>=min(30,$due-1)?$done:0,'stepNames'=>['lesson','quiz','practice','oral'],'plan'=>$plan,'diagnostic'=>$s['diagnostic']??null,'errors'=>$weak,'extraTasks'=>$tasks,'mocks'=>$s['mocks']??[],'testRuns'=>$s['runs']??[],'project'=>['checks'=>$s['projectChecks']??[],'hasTrainingCode'=>!empty($s['drafts']['projectApp']),'hasFinalCode'=>!empty($s['drafts']['projectFinal'])],'microLessons'=>$s['micro']??[],'warmups'=>$s['warmups']??[],'reviewBonuses'=>$s['bonuses']??[]]);
+ result(['today'=>date('Y-m-d'),'start'=>$s['start']??null,'dueThrough'=>$due,'studyDays'=>$s['studyDays']??[],'completed'=>$done,'missedBeforeToday'=>max(0,$due-1-$done),'restoredSeries'=>$done>=min(30,$due-1)?$done:0,'stepNames'=>['lesson','quiz','practice','oral'],'plan'=>$plan,'diagnostic'=>$s['diagnostic']??null,'errors'=>$weak,'extraTasks'=>$tasks,'mocks'=>$s['mocks']??[],'learning'=>array_map(fn($rec)=>array_intersect_key($rec,array_flip(['maxHint','method','hints'])),$s['study']??[]),'portfolio'=>$s['portfolio']??[],'reviewQueue'=>array_keys(array_filter($s['stats']??[],fn($v,$k)=>!empty($v['due'])&&$v['due']<=date('Y-m-d')&&!empty($s['steps'][(int)$k][0]),ARRAY_FILTER_USE_BOTH)),'testRuns'=>$s['runs']??[],'project'=>['checks'=>$s['projectChecks']??[],'hasTrainingCode'=>!empty($s['drafts']['projectApp']),'hasFinalCode'=>!empty($s['drafts']['projectFinal'])],'microLessons'=>$s['micro']??[],'warmups'=>$s['warmups']??[],'reviewBonuses'=>$s['bonuses']??[]]);
 }
 if($name==='get_day'){
  $tasks=[];
  foreach($db['tasks'] as $t)if($t['day']===$d)$tasks[]=$t+['answer'=>$s['drafts']['task'.$t['id']]??null,'done'=>isset($s['extra'][$t['id']])];
- result(['day'=>$d,'lesson'=>$course[$d-1],'microLessons'=>$s['micro']['d'.$d]??[],'warmups'=>array_filter($s['warmups']??[],fn($key)=>str_starts_with((string)$key,'d'.$d.'q'),ARRAY_FILTER_USE_KEY),'practiceSteps'=>array_filter($s['parts']??[],fn($key)=>str_starts_with((string)$key,$d.'-'),ARRAY_FILTER_USE_KEY),'quizFormat'=>'question, correct, distractor, distractor, explanation','project'=>in_array($d,[11,12,15,18,20,24,30],true)?['stage'=>array_search($d,[11,12,15,18,20,24,30],true)+1,'code'=>$s['drafts'][$d===30?'projectFinal':'projectApp']??null,'checks'=>$s['projectChecks']??[]]:null,'practice'=>$s['drafts']['work'.$d]??null,'oral'=>$s['drafts']['oral'.$d]??null,'tests'=>$s['runs'][$d]??null,'selfChecks'=>$s['checks'][$d]??[],'quizStats'=>[$s['stats'][$d.'.0']??null,$s['stats'][$d.'.1']??null],'tasks'=>$tasks,'feedback'=>array_values(array_filter($db['notes'],fn($n)=>$n['day']===$d))]);
+ result(['day'=>$d,'lesson'=>$course[$d-1],'learning'=>$s['study'][$d]??[],'microLessons'=>$s['micro']['d'.$d]??[],'warmups'=>array_filter($s['warmups']??[],fn($key)=>str_starts_with((string)$key,'d'.$d.'q'),ARRAY_FILTER_USE_KEY),'practiceSteps'=>array_filter($s['parts']??[],fn($key)=>str_starts_with((string)$key,$d.'-'),ARRAY_FILTER_USE_KEY),'quizFormat'=>'question, correct, distractor, distractor, explanation','project'=>in_array($d,[11,12,15,18,20,24,30],true)?['stage'=>array_search($d,[11,12,15,18,20,24,30],true)+1,'code'=>$s['drafts'][$d===30?'projectFinal':'projectApp']??null,'checks'=>$s['projectChecks']??[]]:null,'practice'=>$s['drafts']['work'.$d]??null,'oral'=>$s['drafts']['oral'.$d]??null,'tests'=>$s['runs'][$d]??null,'selfChecks'=>$s['checks'][$d]??[],'quizStats'=>[$s['stats'][$d.'.0']??null,$s['stats'][$d.'.1']??null],'tasks'=>$tasks,'feedback'=>array_values(array_filter($db['notes'],fn($n)=>$n['day']===$d))]);
 }
 ksort($args);
 $kind=$name==='add_task'?'tasks':'notes';

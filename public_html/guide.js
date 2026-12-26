@@ -211,6 +211,7 @@ window.FQGuide = (() => {
     const extra = window.FQSteps[day]?.tasks || []
     const prior = drills[day] || []
     const exercises = extra.length ? [extra[0], ...prior, extra[1]] : prior
+    exercises.push(...(FQLab.additions[day]||[]))
     const typescript = [8,9,10].includes(day)
     const passed = j => drafts.get(day+'-'+j)?.ok ?? s.warmups?.['d'+day+'q'+j]
 
@@ -261,6 +262,7 @@ window.FQGuide = (() => {
     heading.tabIndex = -1
     goal.before(heading)
     panel.querySelector('button').onclick = () => {heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'})}
+    FQLab.practice(panel,day,paths[day])
     if (!exercises.length) return
     const host = panel.querySelector('.mini')
     let editor
@@ -325,6 +327,7 @@ window.FQGuide = (() => {
           if(!check.isConnected || state.code!==code)return
           const r=Array.isArray(response)?response[0]:response
           state.ok=r===true
+          if(!state.ok){FQLab.difficulty(day);save().catch(()=>{})}
           result.textContent=state.ok ? '✓ Получилось! Попробуй объяснить, почему это работает.' : (typeof r==='string'?r.slice(0,180)+' · ':'')+tip
           if(state.ok){
             if(short) result.textContent='✓ Верно. '+deeper
@@ -353,6 +356,8 @@ window.FQGuide = (() => {
   }
   function explain(day,run) {
     if(run.pass || !feedback[day]) return ''
+    if(day===5 && run.text.includes('✗ Исходная ошибка'))return '<div class="coach-note">Проверь тип завершения. return error означает успех с объектом ошибки. new Error создаёт другой объект. Как передать полученную ошибку дальше без замены?</div>'
+    if(day===5 && run.text.includes('✗ Последовательность и лимит'))return '<div class="coach-note">Запиши номера попыток для лимита 3. Начало с нуля даёт 0, 1, 2. Проверь, дожидается ли каждая попытка отказа предыдущей.</div>'
     const i=course[day-1].tests.findIndex(([label])=>String(run.text).includes('✗ '+label))
     return i<0 ? '' : '<div class="coach-note"><b>С чего начать исправление</b><p>'+esc(feedback[day][i])+'</p></div>'
   }

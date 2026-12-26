@@ -1,0 +1,28 @@
+/* CodeMirror paints selections underneath the text layer. */
+.studio .cm-editor .cm-line.cm-activeLine,.mini-code .cm-editor .cm-line.cm-activeLine {background:rgba(152,150,245,.12)}
+:is(.studio,.mini-code) .cm-editor .cm-scroller .cm-selectionBackground {background:#425178}
+:is(.studio,.mini-code) .cm-editor.cm-focused .cm-scroller .cm-selectionBackground {background:#355eb1}
+:is(.studio,.mini-code) .cm-editor .cm-selectionMatch {background:#92ddff20;outline:1px solid #96bdff73}
+:is(.studio,.mini-code) .cm-editor .cm-cursor {border-left:2px solid #fff}
+.coach .workbox,.workbox {background:white;color:#343456;border:1px solid #dcdcf3;border-radius:15px;padding:16px;margin:14px 0;min-width:0}
+.workbox summary {font-size:15px;color:#5638bb;white-space:normal}
+.workbox summary:before {content:'+';font-size:18px}
+.workbox[open]>summary:before {content:'−'}
+.lesson .workbox p,.workbox p {font-size:14px;line-height:1.62;margin:10px 0}
+.workbox textarea {font-size:16px;min-height:94px;margin:10px 0;background:#fafaff;resize:vertical}
+.workbox select {max-width:100%;font:inherit;border-radius:9px;color:inherit;padding:8px;background:white;border:1px solid #dcdcf3}
+.workbox .toolrow {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0}
+.workbox .toolrow button,.coach .workbox button {padding:8px 12px;font-size:13px;color:#5135bd;background:#efedff;border-radius:9px}
+.workbox button:disabled {opacity:.5}
+.workbox .focusline {display:block;background:#4b4295;color:white;border-left:3px solid #cfc4ff}
+.workbox .tracecode {font:14px/1.65 monospace;white-space:pre-wrap;background:#20213b;color:#d8dcff;padding:12px;border-radius:12px;overflow-wrap:anywhere}
+.tracecode span {display:block;padding-inline:6px;border-left:3px solid transparent}
+.workbox output {display:block;font-weight:700;overflow-wrap:anywhere;color:#15705d}
+.workbox .statsrow {display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:12px 0}
+.statsrow div {padding:14px;background:#f5f4ff;border-radius:12px}
+.statsrow small,.statsrow b {display:block}
+.workbox label {margin:10px 0;line-height:1.6}
+.workbox .tracecode+output {margin-top:12px}
+.workbox pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.workbox .evidence {font-size:13px;border-top:1px solid #eeeefa;padding:10px 0;overflow-wrap:anywhere}
+@media(max-width:620px){.workbox,.coach .workbox{padding:12px}.workbox .tracecode{font-size:12px;padding:6px}.workbox .toolrow button{padding:8px}}
