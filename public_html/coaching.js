@@ -168,9 +168,9 @@ window.FQLab=(()=>{
       <div class="toolrow"><select aria-label="С чем помочь">
       <option>Не знаю, с чего начать</option><option>Не понимаю условие</option><option>Не понимаю конструкцию</option><option>Код работает неправильно</option></select>
       <button class="ask">Объясни проще</button></div><div class="hintsteps" aria-live="polite"></div>
-      ${d===5?'<details class="workbox trace"><summary>Разобрать выполнение по строкам</summary><div></div></details>':''}`
+      `
     panel.querySelector('.mini').before(planner)
-    if(d===5)trace(planner.querySelector('.trace div'))
+
     if(d===6){
       planner.insertAdjacentHTML('beforeend','<details><summary>Почему одного ID на клиенте мало?</summary><p>Представь, что сервер создал заявку №42, а ответ потерялся. Клиент не знает, дошла ли команда. Для одной операции при повторе он передаёт прежний ключ. Сервер должен распознать этот ключ и вернуть результат первой операции без создания второй заявки. Для другого действия нужен новый ключ. Это поведение надо согласовать с API.</p></details>')
     }
@@ -238,13 +238,6 @@ window.FQLab=(()=>{
         changed()
       }
     }
-    if(d===5){
-      const shortcut=document.createElement('button')
-      shortcut.className='text'
-      shortcut.textContent='Разобрать выполнение примера ↑'
-      shortcut.onclick=()=>{const el=planner.querySelector('.trace');el.open=true;el.scrollIntoView({block:'center'})}
-      document.querySelector('.lab')?.after(shortcut)
-    }
   }
   function showHistory(d){
     const history=$('#tries')
@@ -271,5 +264,5 @@ window.FQLab=(()=>{
     await save()
     render(false)
   }
-  return {pause,rest,metrics,card,queue,reward,reviewQuestion,attempt,difficulty,practice,showHistory,additions}
+  return {trace,pause,rest,metrics,card,queue,reward,reviewQuestion,attempt,difficulty,practice,showHistory,additions}
 })()

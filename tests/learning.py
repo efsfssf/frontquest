@@ -25,6 +25,7 @@ with sync_playwright() as p:
     def click(selector):
         page.locator(selector).first.click()
     for selector in ['.mini-code','.studio']:
+        page.get_by_text('Разминка' if selector=='.mini-code' else 'Задача',exact=True).first.click()
         click(selector+' .cm-content')
         page.keyboard.press('Control+Home')
         page.keyboard.press('Shift+End')
@@ -34,12 +35,14 @@ with sync_playwright() as p:
           return area.querySelector('.cm-selectionBackground').getBoundingClientRect().width>30 &&
             getComputedStyle(area.querySelector('.cm-activeLine')).backgroundColor.startsWith('rgba')
         }""",selector)
+    page.locator('.flow-tools button').nth(1).click()
     page.fill('[data-studyfield=plan]','Мой план')
     click('.ask')
     assert not page.locator('.route-list').is_visible()
-    click('.trace summary')
+    click('.flow-play')
     click('.trace .toolrow button:last-child')
     assert 'ожидание' in page.locator('.trace output').inner_text()
+    page.keyboard.press('Escape')
     js('flush()')
     page.reload()
     assert page.input_value('[data-studyfield=plan]')=='Мой план'
@@ -81,6 +84,17 @@ with sync_playwright() as p:
     for d in range(1,31):
         for i in range(4):
             goto(f'lesson/{d}/{i}')
+            if i in (0,2) and d not in (28,30):
+                js("""()=>{
+                  document.querySelector('.flow-play,.flow-tools button:not([aria-pressed])').click()
+                  const dialog=document.querySelector('dialog')
+                  for(let i=0;i<11;i++){
+                    if (!dialog.querySelector('.focusline')||!dialog.querySelector('output').textContent) throw Error('Missing frame')
+                    dialog.querySelector('.trace .toolrow button:last-child').click()
+                  }
+                  if(dialog.scrollWidth>dialog.clientWidth+1)throw Error('dialog overflow')
+                  dialog.close()
+                }""")
             if i==2:
                 assert page.locator('[data-studyfield=plan]').count()==1
                 assert page.locator('#reflection').count()==1

@@ -692,7 +692,7 @@ function lesson(d, i) {
                 testResult(d) +
                 '</div>'
               : '<p class="sub">Черновик сохраняется для разбора с наставником. Для внешних библиотек и запросов к API используй свой проект.</p>') +
-            (l.tests ? '' : '<p class="sub">Если застрял, открой подсказки под своим планом.</p>') +
+
             '<h3>Самопроверка</h3>' +
             l.criteria
               .map(
@@ -1380,6 +1380,7 @@ function render(scroll = true) {
   window.FrontQuestStudio?.refresh(page, v, d, Number(b))
   if (v === 'lesson' && Number(b)===0) FQMentor.teach(d)
   if (v === 'lesson' && Number(b) === 2) closeGuide = window.FQGuide?.mount(page,d)
+  if(v==='lesson')FQFlow.mount(page,d,Number(b))
   if (scroll) window.scrollTo(0, 0)
   if ($('#clock')) {
     const tick = () => {

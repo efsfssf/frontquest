@@ -1,0 +1,27 @@
+.lesson [hidden] {display:none!important}
+.flow-tools {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 18px}
+.flow-tools:empty {display:none}
+.flow-tools button,.coach .flow-next {padding:9px 14px;color:#545272;background:#f3f3fa;border-radius:10px;font-size:14px}
+.flow-tools button:hover {background:#eae4ff}
+.flow-tools button[aria-pressed=true],.coach .flow-next {background:#6543d9;color:white}
+.flow-tools .flow-play,.step-0 .flow-tools button {color:#5739bf;background:#eeeaff}
+.flow-tools .flow-play {margin-left:auto}
+.coach .flow-next {margin:12px 0 0}
+.step-2 .coach {padding:0;background:none;border:none}
+.step-2 .coach>.coach-grid {padding:16px;border-radius:16px;background:#f6f5ff}
+.step-2 .coach+h3 {display:none}
+.step-2 .lesson>.notice {font-size:14px;margin:8px 0;padding:10px 14px}
+.step-2 .lesson>details:not(.workbox) {margin:6px 0}
+.step-2 .lesson>details:not(.workbox) summary {font-size:14px}
+.notes-fold {scroll-margin-top:85px}
+dialog:has(.trace){width:min(710px,94vw);max-height:90dvh;overflow:auto}
+dialog .trace {padding:0;border:none}
+dialog .tracecode {margin:14px 0;line-height:1.55}
+dialog .trace .toolrow {justify-content:space-between}
+dialog .trace .toolrow button:last-child {background:#6440dc;color:white}
+dialog .trace p {min-height:3em}
+dialog .trace select {margin:6px 0}
+.learn-cards section+section p {display:none}
+.learn-cards h3 {margin-bottom:12px}
+@media(max-width:620px){.flow-tools{gap:4px}.flow-tools button{padding:8px;font-size:12px}.flow-tools .flow-play{margin:0}.step-2 .coach>.coach-grid{padding:10px}dialog:has(.trace){padding:18px}dialog .trace .tracecode{font-size:12px}.learn-cards{gap:8px}}
+dialog:has(.trace){max-width:94vw}.learn-cards section {padding:16px}
