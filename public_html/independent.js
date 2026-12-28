@@ -124,7 +124,7 @@ const FQSolo = (() => {
       (d>=9?btn('go '+target,stage?'Открыть этап проекта':'Тема дня · '+esc(course[d-1].title),'soft'):'')+
       '<h3>Навыки</h3><p>Для перехода к полной практике TypeScript реши по две разные задачи каждого из первых трёх разделов без помощи в разные дни. Третья проверка — не раньше чем через три дня после первой.</p>'+
       stats().map(g=>{
-        const open=q.includes(g), state=['Нет зачёта','Решено один раз','Подтверждено повторно','Закреплено'][g.level]
+        const open=q.some(item=>item.i===g.i), state=['Нет зачёта','Решено один раз','Подтверждено повторно','Закреплено'][g.level]
         const detail=!g.due?'':!g.row?' · нужны новые условия от наставника':open?' · доступно':' · '+formatDate(g.due)
         return btn('go solo/'+g.row?.[0],'<span class="grow"><strong>'+g.name+'</strong><small>'+state+detail+'</small></span>'+(open?arr:''),'row',open?'':'disabled')
       }).join('')+
