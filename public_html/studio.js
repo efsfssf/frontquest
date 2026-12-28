@@ -207,7 +207,7 @@ window.FrontQuestStudio = (() => {
     view?.destroy()
     view = null
     const textarea = page.querySelector('textarea[data-draft]')
-    if (textarea && !textarea.dataset.draft.startsWith('oral') && window.FQCode) {
+    if (textarea && textarea.tagName==='TEXTAREA' && !textarea.dataset.draft.startsWith("idea_") && !textarea.dataset.draft.startsWith('oral') && window.FQCode) {
       mount(textarea, route === 'lesson' ? day : 0, !!page.querySelector('#results'))
     }
     if (route === 'lesson' && (step === 0 || step === 2)) {

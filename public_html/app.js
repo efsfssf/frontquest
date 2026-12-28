@@ -140,9 +140,9 @@ const numSteps = (d) => Object.keys(s.steps[d] || {}).length,
   done = (d) => numSteps(d) === 4,
   count = () =>
     Object.values(s.steps).filter((t) => Object.keys(t).length === 4).length,
-  next = () => Math.min(30, count() + 1),
-  available = (d) => d <= Math.min(next(), numberDays()),
-  missed = () => Math.max(0, Math.min(30, numberDays() - 1) - count()),
+  next = () => course.findIndex((_,i)=>!done(i+1))+1 || 30,
+  available = (d) => d <= numberDays() && (d <= next() || d >= 8),
+  missed = () => course.filter((_,i)=>i+1<numberDays() && !done(i+1)).length,
   streak = () => (missed() ? 0 : count()),
   xp = () =>
     Object.values(s.steps).reduce(
@@ -424,7 +424,7 @@ function series() {
     ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
       .map((name, i) => {
         let date = dateAdd(today, i - weekday),
-          ok = s.start && date >= s.start && date < dateAdd(s.start, count()+offsets())
+          ok = s.start && date >= s.start && (s.studyDays?.[date] || course.some((_,j)=>done(j+1) && dateAdd(s.start,j+offsets(j+1))===date))
         return (
           '<div class="' +
           (i === weekday ? 'now ' : '') +
@@ -500,6 +500,10 @@ function home() {
           ? 'Продолжить'
           : 'Начать занятие'
   return (
+    (FQSolo.day()>=8 ? '<div class="grid"><section>'+FQSolo.card()+
+      '<details class="card"><summary>Исходный курс · '+n+' из 30 уроков</summary><p>Здесь учитываются четыре шага урока и серия. Самостоятельная практика оценивается отдельно.</p>'+
+      (n===30?'':btn('resume '+d,'Вернуться к уроку '+d+' · '+esc(l.title),'soft'))+
+      btn('go plan','Все уроки','text')+'</details>'+FQMentor.cards()+'</section><aside>'+series()+boost()+'</aside></div>' :
     '<div class="intro flex"><h1>Привет, ' +
     esc(s.name || 'Dandomi') +
     '!</h1><span class="date">' +
@@ -531,18 +535,18 @@ function home() {
     pill(numSteps(day) + ' из 4', 'gray') +
     '</div>' +
     (!done(day) ? '<div class="notice">'+btn('go lesson/'+day+'/0','Разобрать тему по шагам →','text')+'</div>' : '') +
-    taskRows(day) +
+    taskRows(day) + FQSolo.card() +
     FQMentor.cards() +
     '</section><aside>' +
     series() +
     progress() +
     boost() +
-    '</aside></div>'
+    '</aside></div>')
   )
 }
 function plan() {
   return (
-    title('План обучения', '30 дней · 45 часов · проект «Очередь поддержки»') +
+    title('План обучения', '30 дней · проект «Очередь поддержки»') + FQSolo.card() +
     FQMentor.cards() +
     '<div class="grid"><section>' +
     ranges
@@ -605,7 +609,7 @@ function dayPage(d) {
     back('plan', 'Весь план') +
     title(l.title, 'День ' + d + ' · ' + l.tag + ' · 90 минут') +
     (!available(d)
-      ? '<p class="notice">Предпросмотр. Зачёт откроется после предыдущих занятий и наступления даты урока.</p>'
+      ? '<p class="notice">Предпросмотр. Зачёт откроется по дате урока. Для первых семи дней также требуется пройти предыдущие занятия.</p>'
       : '') +
     taskRows(d) +
     ([11,12,15,18,20,24,30].includes(d) ? '<div class="notice">'+btn('go project/'+([11,12,15,18,20,24,30].indexOf(d)+1),'Перейти к этапу проекта →','text')+'</div>' : '') +
@@ -747,7 +751,7 @@ const hint = (text, label = 'Подсказка') =>
   '</summary><p class="pre">' +
   esc(text) +
   '</p></details>'
-function editor(k, starter = '', label = 'Ответ') {
+function editor(k, starter = '', label = 'Ответ', helpButton = true) {
   return (
     '<label class="editor"><span class="flex">' +
     label +
@@ -758,11 +762,11 @@ function editor(k, starter = '', label = 'Ответ') {
     ' placeholder="Напиши здесь…">' +
     esc(s.drafts[k] ?? starter) +
     '</textarea></label>' +
-    btn(
+    (helpButton ? btn(
       'help ' + k,
       I('MessageCircle', 16) + 'Попросить подсказку',
       'text help',
-    )
+    ) : '')
   )
 }
 function testResult(d) {
@@ -1075,8 +1079,8 @@ function drill() {
   return (
     title('Практика', 'Повторяй ошибки и решай дополнительные задачи.') +
     FQMentor.cards() +
-    FQLab.metrics() +
-    FQLab.rest() +
+    FQSolo.card() + FQLab.metrics() +
+    (FQSolo.day()>=7?'':FQLab.rest()) +
     '<div class="grid"><section><h2 class="heading">Задания наставника</h2><div class="rows">' +
     (info.tasks.length
       ? [...info.tasks]
@@ -1359,6 +1363,7 @@ function render(scroll = true) {
     plan,
     drill,
     mock,
+    solo: () => FQSolo.view(a),
     project: () => FQMentor.project(d),
     bonus: drill,
     lib: library,
@@ -1458,6 +1463,7 @@ async function action(cmd) {
   let [op, a, b] = cmd.split(' '),
     d = Number(a)
   switch (op) {
+    case 'soloStart': case 'soloHelp': case 'soloCheck': case 'soloSkip': return FQSolo.act(op,a)
     case 'exportApp': return FQMentor.exportApp(d)
     case 'guideHelp': return FQMentor.help(d)
     case 'go':
@@ -1477,7 +1483,7 @@ async function action(cmd) {
       break
     case 'series':
       modal(
-        '<h2>Как вернуть серию</h2><p>Четыре шага закрывают день. Отсчёт начинается с первого зачётного шага. В полночь по Волгограду открывается следующий день.</p><p>При пропуске серия приостанавливается. Пройди все пропущенные уроки по порядку, затем сегодняшний. За календарный день засчитывается один урок плюс любые долги. Повторение и задания наставника дают практику отдельно.</p>' +
+        '<h2>Как вернуть серию</h2><p>Четыре шага закрывают день. Отсчёт начинается с первого зачётного шага. В полночь по Волгограду открывается следующий день.</p><p>При пропуске серия приостанавливается. Для восстановления закрой все пропущенные уроки. С дня 8 можно заниматься по календарю. За календарный день засчитывается один урок плюс любые долги. Повторение и задания наставника дают практику отдельно.</p>' +
           btn('go plan', 'Открыть план', 'primary'),
       )
       break
