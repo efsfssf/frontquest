@@ -77,6 +77,7 @@ window.FQPlay = (() => {
     self.__fqDone = () => send('done')
     self.exports = {}
     self.require = name => {
+      if (name === '@reduxjs/toolkit' && self.FQToolkit) return self.FQToolkit
       if (isReact && name === 'react') return FQLib.React
       throw Error('Модуль «'+name+'» недоступен. В JSX и TSX подключён React.')
     }
@@ -213,7 +214,8 @@ window.FQPlay = (() => {
         const ui = react()
         const runtime = ui ? await loadReact() : null
         if (id !== generation) return
-        payload = {runtime, script: `(${bridge})(${ui});\n(async()=>{"use strict";\n${code}\n})().then(__fqDone, e=>console.error(e))`}
+        const library = source.includes('@reduxjs/toolkit') ? window.FQToolkitSource : ''
+        payload = {runtime, script: `${library}\n;(${bridge})(${ui});\n(async()=>{"use strict";\n${code}\n})().then(__fqDone, e=>console.error(e))`}
         frame = document.createElement('iframe')
         frame.title = 'Интерактивное превью React'
         frame.sandbox = 'allow-scripts'

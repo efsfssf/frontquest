@@ -152,7 +152,10 @@ function get(k) {
 }
 function draw(host,day){
  if(day===5)return FQLab.trace(host)
- const [title,code,...frames]=demos[day]
+ const lesson=focusLessons[day]
+ const [title,code,...frames]=lesson
+   ? [lesson.title,lesson.code,...lesson.walk.map((note,i)=>[lesson.lines[i],lesson.tag,note])]
+   : demos[day]
  let i=0
  host.innerHTML='<strong>'+esc(title)+'</strong><div class="tracecode"></div><output aria-live="polite"></output><p></p><div class="toolrow"><button>← Назад</button><small></small><button>Далее →</button></div>'
  const [prev,next]=host.querySelectorAll('button')
@@ -181,7 +184,7 @@ function mount(page,d,step){
   const b=document.createElement('button')
   b.textContent=text;b.onclick=action;tools.append(b);return b
  }
- if(demos[d]||d===5)tool('▷ По шагам',()=>{
+ if(focusLessons[d]||demos[d]||d===5)tool('▷ По шагам',()=>{
    modal('<h2>Разбор примера</h2><div class="workbox trace"><div></div></div>')
    draw(pop.querySelector('.trace div'),d)
    if(diagram){
@@ -191,6 +194,7 @@ function mount(page,d,step){
    }
  })
  diagram?.remove()
+ if(focusLessons[d])return
  if(step===0){
   const summary=lesson.querySelector(':scope > h3')
   if(summary){

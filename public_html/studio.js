@@ -6,6 +6,7 @@ window.FrontQuestStudio = (() => {
   let view, play
 
   function languageFor(day) {
+    if (focusLessons[day]) return focusLessons[day].mode
     if ([8, 9, 10, 15, 17].includes(day)) return 'TypeScript'
     if ([11, 12, 13, 14].includes(day)) return 'TSX'
     if ([19, 20].includes(day)) return 'CSS'
@@ -97,8 +98,8 @@ window.FrontQuestStudio = (() => {
     const key = textarea.dataset.draft
     const languages = key.startsWith('project') ? ['TSX'] : hasTests ? ['JavaScript', 'TypeScript'] : modes
     let saved = choices.get(key)
-    try { saved ||= localStorage.getItem('fq-mode-' + key) } catch {}
-    const mode = key.startsWith('project') ? 'TSX' : languages.includes(saved) ? saved : hasTests ? 'JavaScript' : languageFor(day)
+    if (!focusLessons[day]) try { saved ||= localStorage.getItem('fq-mode-' + key) } catch {}
+    const mode = key.startsWith('project') ? 'TSX' : languages.includes(saved) ? saved : focusLessons[day]?.mode || (hasTests ? 'JavaScript' : languageFor(day))
     const shell = document.createElement('section')
     shell.className = 'studio'
     shell.innerHTML = `
@@ -210,7 +211,7 @@ window.FrontQuestStudio = (() => {
     if (textarea && textarea.tagName==='TEXTAREA' && !textarea.dataset.draft.startsWith("idea_") && !textarea.dataset.draft.startsWith('oral') && window.FQCode) {
       mount(textarea, route === 'lesson' ? day : 0, !!page.querySelector('#results'))
     }
-    if (route === 'lesson' && (step === 0 || step === 2)) {
+    if (route === 'lesson' && !focusLessons[day] && (step === 0 || step === 2)) {
       const anchor = page.querySelector(step === 0 ? '.resource' : '.lesson > details')
       if (anchor) window.FrontQuestDiagrams?.insert(anchor, day, step === 2)
     }

@@ -49,6 +49,8 @@ foreach($fields as $key=>$rule){
 }
 $s=$db['s'];
 $course=json_decode(file_get_contents(__DIR__.'/lessons.json'),true);
+$focus=json_decode(substr(file_get_contents(__DIR__.'/focus.js'),strlen('const focusLessons = ')),true);
+foreach($focus as $dayNumber=>$lesson)$course[$dayNumber-1]=$lesson;
 $d=$args['day']??1;
 if($name==='get_progress'){
  $due=isset($s['start'])?min(30,1+(int)((strtotime(date('Y-m-d'))-strtotime($s['start']))/86400)-count($s['studyDays']??[])):0;
@@ -70,7 +72,7 @@ if($name==='get_day'){
  foreach($db['tasks'] as $t)if($t['day']===$d)$tasks[]=$t+['answer'=>$s['drafts']['task'.$t['id']]??null,'done'=>isset($s['extra'][$t['id']])];
  $solo=[];
  foreach($s['solo']??[] as $k=>$v)if(($v['day']??0)===$d)$solo[$k]=$v+['plan'=>$s['drafts']['idea_'.$k]??null,'draft'=>$s['drafts']['solo_'.$k]??null];
- result(['independentJS'=>$solo,'day'=>$d,'lesson'=>$course[$d-1],'learning'=>$s['study'][$d]??[],'microLessons'=>$s['micro']['d'.$d]??[],'warmups'=>array_filter($s['warmups']??[],fn($key)=>str_starts_with((string)$key,'d'.$d.'q'),ARRAY_FILTER_USE_KEY),'practiceSteps'=>array_filter($s['parts']??[],fn($key)=>str_starts_with((string)$key,$d.'-'),ARRAY_FILTER_USE_KEY),'quizFormat'=>'question, correct, distractor, distractor, explanation','project'=>in_array($d,[11,12,15,18,20,24,30],true)?['stage'=>array_search($d,[11,12,15,18,20,24,30],true)+1,'code'=>$s['drafts'][$d===30?'projectFinal':'projectApp']??null,'checks'=>$s['projectChecks']??[]]:null,'practice'=>$s['drafts']['work'.$d]??null,'oral'=>$s['drafts']['oral'.$d]??null,'tests'=>$s['runs'][$d]??null,'selfChecks'=>$s['checks'][$d]??[],'quizStats'=>[$s['stats'][$d.'.0']??null,$s['stats'][$d.'.1']??null],'tasks'=>$tasks,'feedback'=>array_values(array_filter($db['notes'],fn($n)=>$n['day']===$d))]);
+ result(['independentJS'=>$solo,'day'=>$d,'lesson'=>$course[$d-1],'learning'=>$s['study'][$d]??[],'microLessons'=>$s['micro']['d'.$d]??[],'warmups'=>array_filter($s['warmups']??[],fn($key)=>str_starts_with((string)$key,'d'.$d.'q'),ARRAY_FILTER_USE_KEY),'practiceSteps'=>array_filter($s['parts']??[],fn($key)=>str_starts_with((string)$key,$d.'-'),ARRAY_FILTER_USE_KEY),'quizFormat'=>'question, correct, distractor, distractor, explanation','project'=>in_array($d,[16,18,19,20,24,28,30],true)?['stage'=>array_search($d,[16,18,19,20,24,28,30],true)+1,'code'=>$s['drafts'][$d===30?'projectFinal':'projectApp']??null,'checks'=>$s['projectChecks']??[]]:null,'practice'=>$s['drafts']['work'.$d]??null,'oral'=>$s['drafts']['oral'.$d]??null,'tests'=>$s['runs'][$d]??null,'selfChecks'=>$s['checks'][$d]??[],'quizStats'=>[$s['stats'][$d.'.0']??null,$s['stats'][$d.'.1']??null],'tasks'=>$tasks,'feedback'=>array_values(array_filter($db['notes'],fn($n)=>$n['day']===$d))]);
 }
 ksort($args);
 $kind=$name==='add_task'?'tasks':'notes';

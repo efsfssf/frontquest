@@ -1,5 +1,6 @@
 'use strict'
 // Single learner. The portable build has no backend and never calls MCP.
+for (const [day,lesson] of Object.entries(focusLessons)) course[day-1] = lesson
 const demo = location.protocol === 'file:' || window.isDemo,
   $ = (q) => document.querySelector(q),
   $$ = (q) => [...document.querySelectorAll(q)],
@@ -50,8 +51,8 @@ const nav = [
 const modules = [
   'JavaScript и веб',
   'TypeScript и React',
-  'Данные, тесты и вёрстка',
-  'VK Mini Apps и архитектура',
+  'React и работа с данными',
+  'Redux, тесты и командная работа',
   'Финишная прямая',
 ]
 const ranges = [
@@ -481,7 +482,7 @@ function boost() {
 }
 function home() {
   let n = count(),
-    d = next(),
+    d = FQSolo.day()>=10 && !done(FQSolo.day()) ? FQSolo.day() : next(),
     l = course[d - 1],
     m = missed(),
     waiting = n >= numberDays() || n === 30,
@@ -492,7 +493,7 @@ function home() {
       day: 'numeric',
       month: 'long',
     }),
-    label = m
+    label = m && d===next()
       ? 'Наверстать день'
       : waiting
         ? 'К практике'
@@ -500,10 +501,6 @@ function home() {
           ? 'Продолжить'
           : 'Начать занятие'
   return (
-    (FQSolo.day()>=8 ? '<div class="grid"><section>'+FQSolo.card()+
-      '<details class="card"><summary>Исходный курс · '+n+' из 30 уроков</summary><p>Здесь учитываются четыре шага урока и серия. Самостоятельная практика оценивается отдельно.</p>'+
-      (n===30?'':btn('resume '+d,'Вернуться к уроку '+d+' · '+esc(l.title),'soft'))+
-      btn('go plan','Все уроки','text')+'</details>'+FQMentor.cards()+'</section><aside>'+series()+boost()+'</aside></div>' :
     '<div class="intro flex"><h1>Привет, ' +
     esc(s.name || 'Dandomi') +
     '!</h1><span class="date">' +
@@ -511,7 +508,7 @@ function home() {
     date[0].toUpperCase() +
     date.slice(1) +
     '</span></div><div class="grid"><section><article class="hero"><div>' +
-    pill((m ? 'Пропуск · ' : '') + 'День ' + day + ' из 30') +
+    pill((m && d===next() ? 'Пропуск · ' : '') + 'День ' + day + ' из 30') +
     '<b class="tag">' +
     esc(course[day - 1].tag) +
     '</b></div><h2>' +
@@ -535,18 +532,21 @@ function home() {
     pill(numSteps(day) + ' из 4', 'gray') +
     '</div>' +
     (!done(day) ? '<div class="notice">'+btn('go lesson/'+day+'/0','Разобрать тему по шагам →','text')+'</div>' : '') +
-    taskRows(day) + FQSolo.card() +
+    taskRows(day) +
+    (m && next()!==day ? '<div class="notice">'+btn('resume '+next(),'Восстановить серию · день '+next(),'text')+'</div>' : '') +
+    (day===11 ? btn('go lesson/10/0','Сначала основы TypeScript →','soft') : '') +
+    (day>=8 ? btn('go solo','Самостоятельная практика JS →','text') : '') +
     FQMentor.cards() +
     '</section><aside>' +
     series() +
     progress() +
     boost() +
-    '</aside></div>')
+    '</aside></div>'
   )
 }
 function plan() {
   return (
-    title('План обучения', '30 дней · проект «Очередь поддержки»') + FQSolo.card() +
+    title('План обучения', '30 дней · проект «Очередь поддержки»') +
     FQMentor.cards() +
     '<div class="grid"><section>' +
     ranges
@@ -612,7 +612,7 @@ function dayPage(d) {
       ? '<p class="notice">Предпросмотр. Зачёт откроется по дате урока. Для первых семи дней также требуется пройти предыдущие занятия.</p>'
       : '') +
     taskRows(d) +
-    ([11,12,15,18,20,24,30].includes(d) ? '<div class="notice">'+btn('go project/'+([11,12,15,18,20,24,30].indexOf(d)+1),'Перейти к этапу проекта →','text')+'</div>' : '') +
+    ([16,18,19,20,24,28,30].includes(d) ? '<div class="notice">'+btn('go project/'+([16,18,19,20,24,28,30].indexOf(d)+1),'Перейти к этапу проекта →','text')+'</div>' : '') +
     notes(d) +
     '</section>'
   )
@@ -649,7 +649,9 @@ function lesson(d, i) {
     awards[i] +
     ' XP</small></div>'
   const body =
-    i === 0
+    l.walk && i===0
+      ? pill(d<=16?'Основы':d<=23?'С практикой':'Применение')+'<h1>'+esc(l.title)+'</h1><p>'+esc(l.p1)+'</p><pre>'+esc(l.code)+'</pre><p>'+esc(l.hint)+'</p><p>'+esc(l.p2)+'</p>'+link(l.url,'Дополнительно · '+l.tag)
+      : i === 0
       ? '<h1>' +
         esc(l.title) +
         '</h1>' +
@@ -679,10 +681,11 @@ function lesson(d, i) {
             '</h1><p>' +
             esc(l.goal) +
             '</p><details ' +
-            ([11, 12, 13, 14].includes(d) ? 'open' : '') +
+            '' +
             '><summary>Пример из урока</summary><pre>' +
             esc(l.code) +
             '</pre></details>' +
+            (l.walk ? '<p class="sub">'+(l.mode==='TSX'?'Нажми «Запуск» и проверь результат в превью.':'Нажми «Запуск» для вывода в консоли. Редактор выполняет код без проверки типов. '+link('https://www.typescriptlang.org/play/','Проверить типы в TS Playground'))+'</p>' : '') +
             editor(
               k,
               l.starter || FQStarter(d),
@@ -717,7 +720,7 @@ function lesson(d, i) {
             '</h1>' +
             (d === 1 ? '<details class="walkthrough"><summary>Как построить ответ</summary><p>Пусть при клике count равен 2. Обработчик ставит таймер, а до его срабатывания экран показывает 3. Разбери три момента. Когда создалась функция таймера? Из какого рендера она читает count? Что изменится, если для прибавления использовать setCount(prev =&gt; prev + 1)?</p></details>' : '') +
             (d===2 ? '<details class="walkthrough" open><summary>Начни с простого примера</summary><p>Представь две кнопки. Для обычного метода важно, какая кнопка его вызвала. Поле со стрелкой создаётся отдельно для каждого экземпляра и помнит его this. Покажи, что будет при передаче функции в обработчик, и только потом назови термины.</p><pre>class Button {\n  read() { return this.title }\n  fixed = () =&gt; this.title\n}\nconst b = new Button()\nb.title = "Вход"\nconst f = b.fixed\nconsole.log(f())</pre></details>' : '') +
-            (d>2 ? '<details class="intro-hint" open><summary>Как начать ответ</summary><p>'+esc(FQSteps[d].oral)+'</p></details>' : '') +
+            (d>2 && !l.walk ? '<details class="intro-hint" open><summary>Как начать ответ</summary><p>'+esc(FQSteps[d].oral)+'</p></details>' : '') +
             '<p>Сначала ответь вслух за 90 секунд. Запиши главные мысли и пример из своего проекта.</p>' +
             editor(k, '', 'Твой ответ') +
             hint(l.answer, 'Сравнить с ориентиром')
@@ -739,7 +742,7 @@ function lesson(d, i) {
         '</div>'
       : '') +
     '</article>' +
-    ([11,12,15,18,20,24,30].includes(d) ? '<div class="notice">'+btn('go project/'+([11,12,15,18,20,24,30].indexOf(d)+1),'Перейти к этапу проекта →','text')+'</div>' : '') +
+    ([16,18,19,20,24,28,30].includes(d) ? '<div class="notice">'+btn('go project/'+([16,18,19,20,24,28,30].indexOf(d)+1),'Перейти к этапу проекта →','text')+'</div>' : '') +
     notes(d) +
     '</section>'
   )
@@ -890,7 +893,7 @@ function quizPage() {
   let key = q.keys[q.pos],
     [d, i] = key.split('.'),
     l = course[d - 1],
-    variant = !q.d && !q.diagnostic ? FQLab.reviewQuestion(key) : null,
+    variant = !q.d && !q.diagnostic && !focusLessons[d] ? FQLab.reviewQuestion(key) : null,
     qa = q.current?.key === key ? q.current.qa : (variant?.qa || l.qs[i])
   if(!q.current || q.current.key!==key)q.current={key,qa,code:variant?.code ?? (i==='0'?l.code:'')}
   if (!q.answered) {
@@ -1029,7 +1032,7 @@ async function nextQuestion() {
 async function complete(d, i) {
   if (!available(d) || s.steps[d]?.[i]) return
   if (i === 2) {
-    if ((s.drafts['work' + d] || '').trim().length < 15 || (s.drafts['work'+d] || '').trim()===FQStarter(d).trim())
+    if ((s.drafts['work' + d] || '').trim().length < 15 || (s.drafts['work'+d] || '').trim()===(course[d-1].starter || FQStarter(d)).trim())
       return toast('Сначала запиши решение.')
     if (course[d - 1].tests && !s.runs[d]?.pass)
       return toast('Сначала пройди автоматические тесты.')
@@ -1383,8 +1386,8 @@ function render(scroll = true) {
     btn('go profile', 'Настройки и MCP', 'text') +
     '</footer>'
   window.FrontQuestStudio?.refresh(page, v, d, Number(b))
-  if (v === 'lesson' && Number(b)===0) FQMentor.teach(d)
-  if (v === 'lesson' && Number(b) === 2) closeGuide = window.FQGuide?.mount(page,d)
+  if (v === 'lesson' && !focusLessons[d] && Number(b)===0) FQMentor.teach(d)
+  if (v === 'lesson' && !focusLessons[d] && Number(b) === 2) closeGuide = window.FQGuide?.mount(page,d)
   if(v==='lesson')FQFlow.mount(page,d,Number(b))
   if (scroll) window.scrollTo(0, 0)
   if ($('#clock')) {
